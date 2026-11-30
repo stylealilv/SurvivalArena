@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6941183b9d2ae924092237483c088ab0, type: 3}
+  m_Name: FighterData
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  characterName: Fighter
+  description: Strongest Person
+  characterIcon: {fileID: 7359907864729012026, guid: a53acc812ed7f154bac1a18f949b0c2f, type: 3}
+  characterSprite: {fileID: 7359907864729012026, guid: a53acc812ed7f154bac1a18f949b0c2f, type: 3}
+  classType: 1
+  maxHP: 120
+  moveSpeed: 4
+  startingWeapon: {fileID: 11400000, guid: e7cb086e7cd934f4eb965724b3f52486, type: 2}
