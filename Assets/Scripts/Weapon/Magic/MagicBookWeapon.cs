@@ -8,6 +8,9 @@ public class MagicBookWeapon : WeaponBase
     [SerializeField] private Transform firePoint;
     [SerializeField] private float projectileSpeed = 8f;
 
+    [Header("Explosion Settings")]
+    [SerializeField] private float explosionRadius = 1.5f;
+
     protected override void Attack()
     {
         EnemyHealth target = FindNearestEnemy();
@@ -24,9 +27,15 @@ public class MagicBookWeapon : WeaponBase
             ? firePoint.position
             : transform.position;
 
+        Collider2D targetCollider =
+            target.GetComponentInChildren<Collider2D>();
+
+        Vector2 targetCenter = targetCollider != null
+            ? (Vector2)targetCollider.bounds.center
+            : (Vector2)target.transform.position;
+
         Vector2 direction =
-            ((Vector2)target.transform.position -
-             (Vector2)spawnPosition).normalized;
+            (targetCenter - (Vector2)spawnPosition).normalized;
 
         GameObject projectile = Instantiate(
             projectilePrefab,
@@ -42,16 +51,13 @@ public class MagicBookWeapon : WeaponBase
             magicProjectile.Initialize(
                 direction,
                 Damage,
-                projectileSpeed
+                projectileSpeed,
+                explosionRadius
             );
         }
         else
         {
-            Debug.LogError(
-                "Projectile Prefab thiếu MagicProjectile!",
-                projectile
-            );
-
+            Debug.LogError("Projectile Prefab thiếu MagicProjectile!", projectile);
             Destroy(projectile);
         }
     }
@@ -64,15 +70,19 @@ public class MagicBookWeapon : WeaponBase
         );
 
         EnemyHealth nearestEnemy = null;
-
         float nearestDistance = float.MaxValue;
 
         foreach (Collider2D col in colliders)
         {
-            EnemyHealth enemy =
-                col.GetComponentInParent<EnemyHealth>();
+            if (col == null) continue;
 
-            if (enemy == null) continue;
+            EnemyHealth enemy = col.GetComponentInParent<EnemyHealth>();
+
+            if (enemy == null)
+                enemy = col.GetComponentInChildren<EnemyHealth>();
+
+            if (enemy == null || !enemy.gameObject.activeInHierarchy)
+                continue;
 
             float distance = Vector2.Distance(
                 transform.position,
@@ -91,13 +101,7 @@ public class MagicBookWeapon : WeaponBase
 
     private void OnDrawGizmosSelected()
     {
-        if (weaponInstance == null) return;
-
         Gizmos.color = Color.cyan;
-
-        Gizmos.DrawWireSphere(
-            transform.position,
-            AttackRange
-        );
+        Gizmos.DrawWireSphere(transform.position, AttackRange);
     }
 }

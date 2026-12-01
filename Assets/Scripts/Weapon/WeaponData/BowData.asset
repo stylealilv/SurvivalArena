@@ -10,13 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02c79eed8ac2fb44f83d97186c18ff1a, type: 3}
-  m_Name: SwordData
+  m_Name: BowData
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  weaponName: Sword
+  weaponName: Bow
   description: 
-  weaponIcon: {fileID: 0}
-  weaponType: 1
-  weaponPrefab: {fileID: 0}
-  damage: 0
-  attackCooldown: 0
-  attackRange: 0
+  weaponIcon: {fileID: -415446080585258355, guid: ded6cb9c0a34718419a75506662ae329, type: 3}
+  weaponType: 2
+  weaponPrefab: {fileID: 998091061448600281, guid: a86b0ae7e14fb5c4c9894a787e5a6077, type: 3}
+  damage: 9
+  attackCooldown: 1
+  attackRange: 8
+  damagePerLevel: 5
+  cooldownReductionPerLevel: 0.2
+  rangePerLevel: 0.5

@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5cb285f112688b45bd39c0337270d8d, type: 3}
   m_Name: Enemy2
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  hp: 100
-  damageToPlayer: 15
+  enemyName: 
+  enemySprite: {fileID: 0}
+  maxHP: 162
   moveSpeed: 2
+  damageToPlayer: 15

@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using TMPro;
 
 [RequireComponent(typeof(CharacterMovement))]
 [RequireComponent(typeof(CharacterHealth))]
@@ -17,7 +16,6 @@ public class CharacterStats : MonoBehaviour
     private CharacterClassHandler classHandler;
     private WeaponInventory weaponInventory;
 
-
     public CharacterData Data => characterData;
 
     private void Awake()
@@ -27,10 +25,6 @@ public class CharacterStats : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         classHandler = GetComponent<CharacterClassHandler>();
         weaponInventory = GetComponent<WeaponInventory>();
-
-        Transform speedTransform = transform.Find("SpeedText");
-
-
     }
 
     public void Initialize(CharacterData data)
@@ -45,11 +39,8 @@ public class CharacterStats : MonoBehaviour
 
         spriteRenderer.sprite = characterData.characterSprite;
 
-        Debug.Log("SpriteRenderer after assign: " + spriteRenderer.sprite);
-
         movement.SetMoveSpeed(characterData.moveSpeed);
         health.SetMaxHP(characterData.maxHP);
-
 
         classHandler.Initialize(characterData);
         weaponInventory.Initialize(characterData);

@@ -10,13 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02c79eed8ac2fb44f83d97186c18ff1a, type: 3}
-  m_Name: BowData
+  m_Name: MageBookData
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
-  weaponName: Bow
+  weaponName: Mage Book
   description: 
-  weaponIcon: {fileID: 0}
-  weaponType: 2
-  weaponPrefab: {fileID: 0}
-  damage: 0
-  attackCooldown: 0
-  attackRange: 0
+  weaponIcon: {fileID: -5276706112963395485, guid: 7c4b65e5f9e54384991aa16c55821511, type: 3}
+  weaponType: 0
+  weaponPrefab: {fileID: 2608343500176214767, guid: b4f33027fd5a8b948919778051d77ca5, type: 3}
+  damage: 15
+  attackCooldown: 1.8
+  attackRange: 10
+  damagePerLevel: 5
+  cooldownReductionPerLevel: 0.2
+  rangePerLevel: 0.5

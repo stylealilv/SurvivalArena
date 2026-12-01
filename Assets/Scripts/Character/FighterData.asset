@@ -15,8 +15,14 @@ MonoBehaviour:
   characterName: Fighter
   description: Strongest Person
   characterIcon: {fileID: 7359907864729012026, guid: a53acc812ed7f154bac1a18f949b0c2f, type: 3}
-  characterSprite: {fileID: 7359907864729012026, guid: a53acc812ed7f154bac1a18f949b0c2f, type: 3}
+  characterSprite: {fileID: -6086044393419928071, guid: 10f3cacccb0c4c547be76836eba20664, type: 3}
   classType: 1
   maxHP: 120
+  damage: 11
+  armor: 3
   moveSpeed: 4
-  startingWeapon: {fileID: 11400000, guid: e7cb086e7cd934f4eb965724b3f52486, type: 2}
+  attackSpeed: 1
+  critChance: 5
+  attackRange: 6
+  dodge: 5
+  startingWeapon: {fileID: 11400000, guid: f2237c11ea58ebd42a11bc30d3ca4924, type: 2}

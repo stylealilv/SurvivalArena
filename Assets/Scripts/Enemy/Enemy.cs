@@ -1,4 +1,5 @@
 ﻿
+using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(EnemyHealth))]
@@ -7,11 +8,17 @@ public class Enemy : MonoBehaviour
     [Header("Enemy Data")]
     public EnemyData enemyData;
 
+    [Header("Knockback Settings")]
+    [SerializeField] private float knockbackDuration = 0.2f;
+
     private Transform player;
     private CharacterHealth characterHealth;
     private EnemyHealth enemyHealth;
 
     private bool initialized = false;
+    private bool isKnockedBack = false;
+
+    private Coroutine knockbackCoroutine;
 
     private void Start()
     {
@@ -32,13 +39,13 @@ public class Enemy : MonoBehaviour
 
     private void Update()
     {
-        // Nếu chưa tìm thấy Player thì tìm lại
         if (player == null)
         {
             FindPlayer();
         }
 
-        if (!initialized || player == null) return;
+        if (!initialized || player == null || isKnockedBack)
+            return;
 
         Vector3 direction =
             (player.position - transform.position).normalized;
@@ -58,6 +65,44 @@ public class Enemy : MonoBehaviour
 
         characterHealth =
             playerObject.GetComponent<CharacterHealth>();
+    }
+
+    public void ApplyKnockback(Vector2 direction, float force)
+    {
+        if (!initialized) return;
+
+        if (knockbackCoroutine != null)
+        {
+            StopCoroutine(knockbackCoroutine);
+        }
+
+        knockbackCoroutine = StartCoroutine(
+            KnockbackRoutine(direction, force)
+        );
+    }
+
+    private IEnumerator KnockbackRoutine(
+        Vector2 direction,
+        float force)
+    {
+        isKnockedBack = true;
+
+        direction = direction.normalized;
+
+        float elapsedTime = 0f;
+
+        while (elapsedTime < knockbackDuration)
+        {
+            transform.position +=
+                (Vector3)(direction * force * Time.deltaTime);
+
+            elapsedTime += Time.deltaTime;
+
+            yield return null;
+        }
+
+        isKnockedBack = false;
+        knockbackCoroutine = null;
     }
 
     private void OnTriggerEnter2D(Collider2D collision)

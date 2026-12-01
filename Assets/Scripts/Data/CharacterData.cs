@@ -30,4 +30,3 @@ public class CharacterData : ScriptableObject
     [Header("Starting Weapon")]
     public WeaponData startingWeapon;
 }
-    

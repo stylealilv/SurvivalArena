@@ -6,8 +6,7 @@ public class WeaponInventory : MonoBehaviour
 {
     [Header("Weapon Inventory")]
     [SerializeField]
-    private List<WeaponData> ownedWeapons =
-        new List<WeaponData>();
+    private List<WeaponData> ownedWeapons = new List<WeaponData>();
 
     [Header("Weapon Holder")]
     [SerializeField] private Transform weaponHolder;
@@ -15,11 +14,11 @@ public class WeaponInventory : MonoBehaviour
     private CharacterClassType characterClass;
 
     private WeaponData equippedWeapon;
-
+    private WeaponInstance equippedWeaponInstance;
     private GameObject equippedWeaponObject;
 
     public WeaponData EquippedWeapon => equippedWeapon;
-
+    public WeaponInstance EquippedWeaponInstance => equippedWeaponInstance;
     public List<WeaponData> OwnedWeapons => ownedWeapons;
 
     public void Initialize(CharacterData characterData)
@@ -40,6 +39,7 @@ public class WeaponInventory : MonoBehaviour
 
         ownedWeapons.Clear();
         equippedWeapon = null;
+        equippedWeaponInstance = null;
 
         if (equippedWeaponObject != null)
         {
@@ -118,8 +118,6 @@ public class WeaponInventory : MonoBehaviour
             EquipWeapon(weapon);
         }
 
-        Debug.Log("Added weapon: " + weapon.weaponName);
-
         return true;
     }
 
@@ -137,22 +135,47 @@ public class WeaponInventory : MonoBehaviour
             return false;
         }
 
+        // Tạo WeaponInstance
+        WeaponInstance newInstance = new WeaponInstance(weapon);
+
+        // Tạo Weapon Prefab
+        GameObject newWeaponObject = Instantiate(
+            weapon.weaponPrefab,
+            weaponHolder
+        );
+
+        newWeaponObject.transform.localPosition = Vector3.zero;
+        newWeaponObject.transform.localRotation = Quaternion.identity;
+
+        // Kiểm tra WeaponBase
+        WeaponBase weaponBase =
+            newWeaponObject.GetComponent<WeaponBase>();
+
+        if (weaponBase == null)
+        {
+            Debug.LogError(
+                "Weapon Prefab thiếu WeaponBase!",
+                newWeaponObject
+            );
+
+            Destroy(newWeaponObject);
+            return false;
+        }
+
+        // Khởi tạo chỉ số cho vũ khí
+        weaponBase.Initialize(newInstance);
+
+        // Hủy vũ khí cũ sau khi vũ khí mới đã hợp lệ
         if (equippedWeaponObject != null)
         {
             Destroy(equippedWeaponObject);
         }
 
         equippedWeapon = weapon;
+        equippedWeaponInstance = newInstance;
+        equippedWeaponObject = newWeaponObject;
 
-        equippedWeaponObject = Instantiate(
-            weapon.weaponPrefab,
-            weaponHolder
-        );
-
-        equippedWeaponObject.transform.localPosition = Vector3.zero;
-        equippedWeaponObject.transform.localRotation = Quaternion.identity;
-
-        Debug.Log("Equipped weapon: " + equippedWeapon.weaponName);
+        Debug.Log("Equipped weapon: " + weapon.weaponName);
 
         return true;
     }

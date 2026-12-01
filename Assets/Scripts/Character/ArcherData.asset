@@ -15,8 +15,14 @@ MonoBehaviour:
   characterName: Archer
   description: Hunter
   characterIcon: {fileID: 5731584507761909605, guid: 3e7da687b0f4d9e4dad53b4995cb9469, type: 3}
-  characterSprite: {fileID: 5731584507761909605, guid: 3e7da687b0f4d9e4dad53b4995cb9469, type: 3}
+  characterSprite: {fileID: 5907920678353447086, guid: 10f3cacccb0c4c547be76836eba20664, type: 3}
   classType: 2
   maxHP: 100
+  damage: 9
+  armor: 0
   moveSpeed: 6
+  attackSpeed: 1.2
+  critChance: 15
+  attackRange: 10
+  dodge: 10
   startingWeapon: {fileID: 11400000, guid: d0b821161462f5846941b0071ba75c69, type: 2}

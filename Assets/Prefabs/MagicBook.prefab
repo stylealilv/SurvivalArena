@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6381679708259554049}
-  - component: {fileID: 7246711759071868389}
   - component: {fileID: 3564081330495680640}
   - component: {fileID: 6321050673807668337}
   m_Layer: 0
@@ -28,28 +27,13 @@ Transform:
   m_GameObject: {fileID: 2608343500176214767}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2, y: -0.26, z: 0}
-  m_LocalScale: {x: 0.3774, y: 0.3121, z: 1}
+  m_LocalPosition: {x: 1.3189, y: -0.0339, z: 0}
+  m_LocalScale: {x: 0.81950396, y: 0.778602, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2216272597482550489}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7246711759071868389
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2608343500176214767}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6521576be61154747828328610a5f5dd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MagicBookWeapon
-  projectilePrefab: {fileID: 0}
-  firePoint: {fileID: 0}
-  projectileSpeed: 8
 --- !u!212 &3564081330495680640
 SpriteRenderer:
   serializedVersion: 3
@@ -97,7 +81,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 1
   m_MaskInteraction: 0
   m_Sprite: {fileID: -5276706112963395485, guid: 7c4b65e5f9e54384991aa16c55821511, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -122,9 +106,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6521576be61154747828328610a5f5dd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MagicBookWeapon
+  fallbackDamage: 10
+  fallbackCooldown: 1
+  fallbackRange: 8
   projectilePrefab: {fileID: 8939753611226487274, guid: e8b516f2910dac54fb7b24639d51d461, type: 3}
   firePoint: {fileID: 2216272597482550489}
   projectileSpeed: 8
+  explosionRadius: 1.5
 --- !u!1 &7121931338923738348
 GameObject:
   m_ObjectHideFlags: 0
@@ -150,7 +138,7 @@ Transform:
   m_GameObject: {fileID: 7121931338923738348}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0.085, y: -0.023, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

@@ -3,11 +3,16 @@ using UnityEngine;
 
 public abstract class WeaponBase : MonoBehaviour
 {
+    [Header("Fallback Stats (khi chưa gọi Initialize)")]
+    [SerializeField] private float fallbackDamage = 10f;
+    [SerializeField] private float fallbackCooldown = 1f;
+    [SerializeField] private float fallbackRange = 8f;
+
     protected WeaponInstance weaponInstance;
 
-    protected float Damage => weaponInstance.Damage;
-    protected float AttackCooldown => weaponInstance.AttackCooldown;
-    protected float AttackRange => weaponInstance.AttackRange;
+    protected float Damage => weaponInstance != null ? weaponInstance.Damage : fallbackDamage;
+    protected float AttackCooldown => weaponInstance != null ? weaponInstance.AttackCooldown : fallbackCooldown;
+    protected float AttackRange => weaponInstance != null ? weaponInstance.AttackRange : fallbackRange;
 
     private float attackTimer;
 
@@ -20,25 +25,16 @@ public abstract class WeaponBase : MonoBehaviour
         }
 
         weaponInstance = instance;
-
         attackTimer = 0f;
-
-        Debug.Log(
-            weaponInstance.weaponData.weaponName +
-            " initialized at Level " + weaponInstance.level
-        );
     }
 
     protected virtual void Update()
     {
-        if (weaponInstance == null) return;
-
         attackTimer -= Time.deltaTime;
 
         if (attackTimer <= 0f)
         {
             Attack();
-
             attackTimer = AttackCooldown;
         }
     }
