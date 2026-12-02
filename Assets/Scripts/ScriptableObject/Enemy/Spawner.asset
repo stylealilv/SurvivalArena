@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c5cb285f112688b45bd39c0337270d8d, type: 3}
-  m_Name: Enemy1
+  m_Name: Spawner
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: 
-  enemySprite: {fileID: 0}
-  maxHP: 50
+  enemySprite: {fileID: 2956541825629854486, guid: 9a03f4d5b5eb9084a924aaac89035a23, type: 3}
+  maxHP: 100
   moveSpeed: 1
-  damageToPlayer: 10
+  damageToPlayer: 8

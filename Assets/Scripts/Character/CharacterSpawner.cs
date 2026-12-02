@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿
+using System;
+using UnityEngine;
 using Unity.Cinemachine;
 
 public class CharacterSpawner : MonoBehaviour
@@ -12,8 +14,22 @@ public class CharacterSpawner : MonoBehaviour
     [Header("Camera")]
     [SerializeField] private CinemachineCamera cinemachineCamera;
 
+    private Vector3 initialSpawnPosition;
+
+    private GameObject spawnedCharacter;
+    private CharacterMovement spawnedCharacterMovement;
+
+    public CharacterMovement SpawnedCharacterMovement =>
+        spawnedCharacterMovement;
+
+    public event Action<CharacterMovement> OnCharacterSpawned;
+
     private void Start()
     {
+        initialSpawnPosition = spawnPoint != null
+            ? spawnPoint.position
+            : Vector3.zero;
+
         SpawnCharacter();
     }
 
@@ -40,18 +56,14 @@ public class CharacterSpawner : MonoBehaviour
             return;
         }
 
-        Vector3 spawnPosition = spawnPoint != null
-            ? spawnPoint.position
-            : Vector3.zero;
-
-        GameObject character = Instantiate(
+        spawnedCharacter = Instantiate(
             characterPrefab,
-            spawnPosition,
+            initialSpawnPosition,
             Quaternion.identity
         );
 
         CharacterStats stats =
-            character.GetComponent<CharacterStats>();
+            spawnedCharacter.GetComponent<CharacterStats>();
 
         if (stats == null)
         {
@@ -59,20 +71,33 @@ public class CharacterSpawner : MonoBehaviour
                 "CharacterPrefab không có CharacterStats!"
             );
 
-            Destroy(character);
+            Destroy(spawnedCharacter);
+            spawnedCharacter = null;
             return;
         }
 
         stats.Initialize(selectedCharacter);
 
+        spawnedCharacterMovement =
+            spawnedCharacter.GetComponent<CharacterMovement>();
+
+        if (spawnedCharacterMovement == null)
+        {
+            Debug.LogError(
+                "CharacterPrefab không có CharacterMovement!"
+            );
+
+            Destroy(spawnedCharacter);
+            spawnedCharacter = null;
+            return;
+        }
+
         SpriteRenderer sr =
-            character.GetComponent<SpriteRenderer>();
+            spawnedCharacter.GetComponent<SpriteRenderer>();
 
         if (sr != null)
         {
-            Debug.Log(
-                "Spawned Character Sprite: " + sr.sprite
-            );
+            Debug.Log("Spawned Character Sprite: " + sr.sprite);
         }
         else
         {
@@ -82,12 +107,39 @@ public class CharacterSpawner : MonoBehaviour
         if (cinemachineCamera != null)
         {
             cinemachineCamera.Target.TrackingTarget =
-                character.transform;
+                spawnedCharacter.transform;
         }
+
+        // Thông báo cho các hệ thống khác biết Player đã được Spawn
+        OnCharacterSpawned?.Invoke(spawnedCharacterMovement);
 
         Debug.Log(
             "Spawned character: " +
             selectedCharacter.characterName
         );
+    }
+
+    public void ReturnCharacterToSpawnPosition()
+    {
+        if (spawnedCharacter == null)
+        {
+            Debug.LogWarning("Không tìm thấy Player để đưa về Spawn Point!");
+            return;
+        }
+
+        // Đưa Player về vị trí ban đầu
+        spawnedCharacter.transform.position = initialSpawnPosition;
+
+        // Xóa vận tốc còn sót lại
+        Rigidbody2D rb =
+            spawnedCharacter.GetComponent<Rigidbody2D>();
+
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+        }
+
+        Debug.Log("Đã đưa Player về vị trí Spawn ban đầu!");
     }
 }

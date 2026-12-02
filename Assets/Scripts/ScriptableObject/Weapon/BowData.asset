@@ -18,7 +18,7 @@ MonoBehaviour:
   weaponType: 2
   weaponPrefab: {fileID: 998091061448600281, guid: a86b0ae7e14fb5c4c9894a787e5a6077, type: 3}
   damage: 9
-  attackCooldown: 1
+  attackCooldown: 0.8
   attackRange: 8
   damagePerLevel: 5
   cooldownReductionPerLevel: 0.2

@@ -36,7 +36,7 @@ public class CharacterHealth : MonoBehaviour
     private IEnumerator Invunerable()
     {
         isInvulnerable = true;
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(0.2f);
         isInvulnerable = false;
     }
 

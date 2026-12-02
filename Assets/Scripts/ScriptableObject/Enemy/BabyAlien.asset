@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c5cb285f112688b45bd39c0337270d8d, type: 3}
-  m_Name: Enemy3
+  m_Name: BabyAlien
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  enemyName: 
-  enemySprite: {fileID: 0}
-  maxHP: 47
-  moveSpeed: 3
-  damageToPlayer: 20
+  enemyName: BabyAlien
+  enemySprite: {fileID: 4387742207518956170, guid: affcc8ba423025744b84d617c875e114, type: 3}
+  maxHP: 50
+  moveSpeed: 2
+  damageToPlayer: 5
