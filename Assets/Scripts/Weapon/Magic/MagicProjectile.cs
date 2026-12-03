@@ -10,7 +10,8 @@ public class MagicProjectile : MonoBehaviour
 
     private Vector2 direction = Vector2.right;
 
-    private float damage;
+    private WeaponDamageInfo damageInfo;
+
     private float speed;
     private float explosionRadius;
 
@@ -30,7 +31,7 @@ public class MagicProjectile : MonoBehaviour
 
     public void Initialize(
         Vector2 attackDirection,
-        float attackDamage,
+        WeaponDamageInfo attackDamageInfo,
         float projectileSpeed,
         float radius
     )
@@ -39,7 +40,7 @@ public class MagicProjectile : MonoBehaviour
             ? attackDirection.normalized
             : Vector2.right;
 
-        damage = attackDamage;
+        damageInfo = attackDamageInfo;
         speed = projectileSpeed;
         explosionRadius = radius;
 
@@ -109,7 +110,20 @@ public class MagicProjectile : MonoBehaviour
             if (enemy == null || !enemy.gameObject.activeInHierarchy)
                 continue;
 
-            enemy.TakeDamage(damage);
+            // Mỗi Enemy tự kiểm tra Critical riêng.
+            bool isCritical;
+
+            float finalDamage = damageInfo.RollDamage(
+                out isCritical
+            );
+
+            enemy.TakeDamage(finalDamage);
+
+            Debug.Log(
+                $"Magic Book gây {finalDamage} Damage | " +
+                $"Critical: {isCritical}",
+                enemy
+            );
         }
 
         Destroy(gameObject);

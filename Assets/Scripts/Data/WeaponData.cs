@@ -1,5 +1,5 @@
-
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public enum WeaponType
 {
@@ -8,7 +8,10 @@ public enum WeaponType
     Ranged
 }
 
-[CreateAssetMenu(fileName = "NewWeaponData", menuName = "Weapon/WeaponData")]
+[CreateAssetMenu(
+    fileName = "NewWeaponData",
+    menuName = "Weapon/WeaponData"
+)]
 public class WeaponData : ScriptableObject
 {
     [Header("Basic Information")]
@@ -30,8 +33,14 @@ public class WeaponData : ScriptableObject
     public float attackCooldown = 2f;
     public float attackRange = 5f;
 
-    [Header("Stats Per Level")]
-    public float damagePerLevel = 5f;
+    [Header("Damage Growth - Diminishing")]
+    [FormerlySerializedAs("damagePerLevel")]
+    public float baseDamageGrowth = 5f;
+
+    [Range(0f, 1f)]
+    public float damageGrowthReduction = 0.25f;
+
+    [Header("Other Stats Per Level")]
     public float cooldownReductionPerLevel = 0.2f;
     public float rangePerLevel = 0.5f;
 }

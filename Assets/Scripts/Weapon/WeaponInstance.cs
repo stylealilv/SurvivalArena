@@ -8,53 +8,62 @@ public class WeaponInstance
     [Header("Weapon Information")]
     public WeaponData weaponData;
 
-    [Header("Upgrade")]
+    [Header("Runtime Information")]
     public int level = 1;
 
-    public float Damage
-    {
-        get
-        {
-            if (weaponData == null) return 0f;
+    private WeaponRuntimeStats runtimeStats;
 
-            return weaponData.damage +
-                   (level - 1) * weaponData.damagePerLevel;
-        }
-    }
+    public WeaponRuntimeStats RuntimeStats => runtimeStats;
 
-    public float AttackCooldown
-    {
-        get
-        {
-            if (weaponData == null) return 0.1f;
+    public float Damage =>
+        runtimeStats != null
+            ? runtimeStats.FinalDamage
+            : 0f;
 
-            return Mathf.Max(
-                0.1f,
-                weaponData.attackCooldown -
-                (level - 1) * weaponData.cooldownReductionPerLevel
-            );
-        }
-    }
+    public float AttackCooldown =>
+        runtimeStats != null
+            ? runtimeStats.FinalAttackCooldown
+            : 0.1f;
 
-    public float AttackRange
-    {
-        get
-        {
-            if (weaponData == null) return 0f;
+    public float AttackRange =>
+        runtimeStats != null
+            ? runtimeStats.FinalAttackRange
+            : 0f;
 
-            return weaponData.attackRange +
-                   (level - 1) * weaponData.rangePerLevel;
-        }
-    }
+    public float CritChance =>
+        runtimeStats != null
+            ? runtimeStats.FinalCritChance
+            : 0f;
 
-    public WeaponInstance(WeaponData data)
+    public float CritDamage =>
+        runtimeStats != null
+            ? runtimeStats.FinalCritDamage
+            : 2f;
+
+    public WeaponInstance(
+        WeaponData data,
+        CharacterStats characterStats,
+        int initialLevel
+    )
     {
         weaponData = data;
-        level = 1;
+
+        level = Mathf.Max(1, initialLevel);
+
+        runtimeStats = new WeaponRuntimeStats(
+            weaponData,
+            characterStats,
+            level
+        );
     }
 
-    public void Upgrade()
+    public void SetLevel(int newLevel)
     {
-        level++;
+        level = Mathf.Max(1, newLevel);
+
+        if (runtimeStats != null)
+        {
+            runtimeStats.SetLevel(level);
+        }
     }
 }

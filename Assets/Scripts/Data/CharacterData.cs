@@ -8,7 +8,10 @@ public enum CharacterClassType
     Shooter
 }
 
-[CreateAssetMenu(fileName = "NewCharacterData", menuName = "Character/CharacterData")]
+[CreateAssetMenu(
+    fileName = "NewCharacterData",
+    menuName = "Character/CharacterData"
+)]
 public class CharacterData : ScriptableObject
 {
     [Header("Basic Information")]
@@ -26,6 +29,25 @@ public class CharacterData : ScriptableObject
     [Header("Character Stats")]
     public float maxHP;
     public float moveSpeed;
+
+    [Tooltip("Character's flat damage bonus before weapon calculation.")]
+    public float baseDamage;
+
+    [Header("Critical Stats")]
+    [Range(0f, 1f)]
+    [Tooltip("Base critical chance. 0.1 = 10%")]
+    public float baseCritChance = 0f;
+
+    [Min(1f)]
+    [Tooltip("Critical damage multiplier. 2 = 200% damage")]
+    public float baseCritDamage = 2f;
+
+    [Header("Pickup Range")]
+    [Min(0f)]
+    public float basePickupRange = 0.2f;
+
+    [Header("Class Growth")]
+    public CharacterClassGrowthData classGrowthData;
 
     [Header("Starting Weapon")]
     public WeaponData startingWeapon;

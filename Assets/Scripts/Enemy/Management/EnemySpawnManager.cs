@@ -8,6 +8,7 @@ public class EnemySpawnManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private WaveManager waveManager;
     [SerializeField] private Transform player;
+    [SerializeField] private EnemyRewardManager rewardManager;
 
     [Header("Spawn Position")]
     [SerializeField] private float minSpawnDistance = 8f;
@@ -23,7 +24,6 @@ public class EnemySpawnManager : MonoBehaviour
     private WaveData currentWaveData;
 
     private Coroutine spawnCoroutine;
-
     private bool isSpawning;
 
     // Lưu số lần Spawn của từng loại Enemy trong Wave.
@@ -47,12 +47,22 @@ public class EnemySpawnManager : MonoBehaviour
 
         if (waveManager == null)
         {
+            Debug.LogError("Không tìm thấy WaveManager!", this);
+            return;
+        }
+
+        if (rewardManager == null)
+        {
+            rewardManager =
+                FindFirstObjectByType<EnemyRewardManager>();
+        }
+
+        if (rewardManager == null)
+        {
             Debug.LogError(
-                "Không tìm thấy WaveManager!",
+                "Không tìm thấy EnemyRewardManager!",
                 this
             );
-
-            return;
         }
 
         waveManager.OnWaveStarted += HandleWaveStarted;
@@ -106,11 +116,7 @@ public class EnemySpawnManager : MonoBehaviour
     {
         if (data == null)
         {
-            Debug.LogError(
-                "WaveData không hợp lệ!",
-                this
-            );
-
+            Debug.LogError("WaveData không hợp lệ!", this);
             return;
         }
 
@@ -218,9 +224,7 @@ public class EnemySpawnManager : MonoBehaviour
             if (!isSpawning)
             {
                 RemoveWarning(warning);
-
                 spawnCoroutine = null;
-
                 yield break;
             }
 
@@ -237,7 +241,6 @@ public class EnemySpawnManager : MonoBehaviour
             {
                 isSpawning = false;
                 spawnCoroutine = null;
-
                 yield break;
             }
 
@@ -275,11 +278,7 @@ public class EnemySpawnManager : MonoBehaviour
         if (totalWeight <= 0)
             return null;
 
-        int randomValue = Random.Range(
-            0,
-            totalWeight
-        );
-
+        int randomValue = Random.Range(0, totalWeight);
         int currentWeight = 0;
 
         foreach (EnemySpawnEntry entry in currentWaveData.spawnEntries)
@@ -310,10 +309,7 @@ public class EnemySpawnManager : MonoBehaviour
 
         int currentCount = 0;
 
-        spawnCounts.TryGetValue(
-            entry,
-            out currentCount
-        );
+        spawnCounts.TryGetValue(entry, out currentCount);
 
         // MaxSpawnCount = 0 nghĩa là không giới hạn.
         if (entry.maxSpawnCount > 0 &&
@@ -343,8 +339,7 @@ public class EnemySpawnManager : MonoBehaviour
             maxSpawnDistance
         );
 
-        float angleInRadians =
-            angle * Mathf.Deg2Rad;
+        float angleInRadians = angle * Mathf.Deg2Rad;
 
         Vector2 direction = new Vector2(
             Mathf.Cos(angleInRadians),
@@ -365,7 +360,8 @@ public class EnemySpawnManager : MonoBehaviour
     {
         if (!isSpawning ||
             entry == null ||
-            entry.enemyPrefab == null)
+            entry.enemyPrefab == null ||
+            entry.enemyData == null)
         {
             return;
         }
@@ -379,22 +375,26 @@ public class EnemySpawnManager : MonoBehaviour
 
         if (newEnemy == null)
         {
-            Debug.LogError(
-                "Không thể tạo Enemy!",
-                this
-            );
-
+            Debug.LogError("Không thể tạo Enemy!", this);
             return;
         }
 
+        // Khởi tạo dữ liệu Enemy.
         newEnemy.Initialize(entry.enemyData);
 
+        // Đăng ký Enemy để nhận Reward khi bị tiêu diệt.
+        if (rewardManager != null)
+        {
+            rewardManager.RegisterEnemy(
+                newEnemy.Health,
+                entry.enemyData
+            );
+        }
+
+        // Cập nhật số lần Spawn.
         int currentCount = 0;
 
-        spawnCounts.TryGetValue(
-            entry,
-            out currentCount
-        );
+        spawnCounts.TryGetValue(entry, out currentCount);
 
         spawnCounts[entry] = currentCount + 1;
 
@@ -415,7 +415,6 @@ public class EnemySpawnManager : MonoBehaviour
         if (spawnCoroutine != null)
         {
             StopCoroutine(spawnCoroutine);
-
             spawnCoroutine = null;
         }
     }
@@ -430,7 +429,6 @@ public class EnemySpawnManager : MonoBehaviour
             return;
 
         activeWarnings.Remove(warning);
-
         Destroy(warning);
     }
 
@@ -464,6 +462,13 @@ public class EnemySpawnManager : MonoBehaviour
         {
             if (enemy == null)
                 continue;
+
+            // Hủy đăng ký Reward trước khi xóa Enemy.
+            // Enemy bị dọn cuối Wave không được rơi thưởng.
+            if (rewardManager != null)
+            {
+                rewardManager.UnregisterEnemy(enemy.Health);
+            }
 
             Destroy(enemy.gameObject);
 

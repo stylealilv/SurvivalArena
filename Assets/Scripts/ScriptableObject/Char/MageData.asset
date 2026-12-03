@@ -18,11 +18,10 @@ MonoBehaviour:
   characterSprite: {fileID: 6348790710242686107, guid: 10f3cacccb0c4c547be76836eba20664, type: 3}
   classType: 0
   maxHP: 80
-  damage: 12
-  armor: 0
   moveSpeed: 5
-  attackSpeed: 1
-  critChance: 10
-  attackRange: 8
-  dodge: 5
+  baseDamage: 0
+  baseCritChance: 0
+  baseCritDamage: 2
+  basePickupRange: 0
+  classGrowthData: {fileID: 11400000, guid: 8966dbe068c38224197c45d1e331f48e, type: 2}
   startingWeapon: {fileID: 11400000, guid: 4b3c80d5153b1714894709df0c5b720c, type: 2}

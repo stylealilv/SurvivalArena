@@ -10,7 +10,8 @@ public class ArrowProjectile : MonoBehaviour
 
     private Vector2 direction;
 
-    private float damage;
+    private WeaponDamageInfo damageInfo;
+
     private float speed;
     private float knockbackForce;
 
@@ -35,7 +36,7 @@ public class ArrowProjectile : MonoBehaviour
 
     public void Initialize(
         Vector2 attackDirection,
-        float attackDamage,
+        WeaponDamageInfo attackDamageInfo,
         float projectileSpeed,
         bool special,
         float knockback)
@@ -44,7 +45,7 @@ public class ArrowProjectile : MonoBehaviour
             ? attackDirection.normalized
             : Vector2.right;
 
-        damage = attackDamage;
+        damageInfo = attackDamageInfo;
         speed = projectileSpeed;
         isSpecial = special;
         knockbackForce = knockback;
@@ -111,8 +112,22 @@ public class ArrowProjectile : MonoBehaviour
             }
         }
 
+        // Kiểm tra Critical khi mũi tên trúng Enemy.
+        bool isCritical;
+
+        float finalDamage = damageInfo.RollDamage(
+            out isCritical
+        );
+
         // Gây sát thương.
-        enemy.TakeDamage(damage);
+        enemy.TakeDamage(finalDamage);
+
+        Debug.Log(
+            $"Arrow gây {finalDamage} Damage | " +
+            $"Critical: {isCritical} | " +
+            $"Special: {isSpecial}",
+            enemy
+        );
 
         // Hủy mũi tên sau khi va chạm.
         col.enabled = false;

@@ -17,3 +17,6 @@ MonoBehaviour:
   maxHP: 50
   moveSpeed: 4
   damageToPlayer: 5
+  expReward: 0
+  goldReward: 0
+  crateDropChance: 20

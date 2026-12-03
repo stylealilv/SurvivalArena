@@ -154,14 +154,21 @@ public class DaggerWeapon : WeaponBase
 
         throwDirection.Normalize();
 
-        StartCoroutine(ThrowAndReturnRoutine());
+        // Lưu Damage và Critical Stats cho lượt ném này.
+        WeaponDamageInfo damageInfo = CreateDamageInfo();
+
+        StartCoroutine(
+            ThrowAndReturnRoutine(damageInfo)
+        );
     }
 
     // =========================
     // THROW AND RETURN
     // =========================
 
-    private IEnumerator ThrowAndReturnRoutine()
+    private IEnumerator ThrowAndReturnRoutine(
+        WeaponDamageInfo damageInfo
+    )
     {
         isThrowing = true;
         isReturning = false;
@@ -184,10 +191,7 @@ public class DaggerWeapon : WeaponBase
 
         daggerCollider.enabled = true;
 
-        // =========================
         // THROW TO MAX RANGE
-        // =========================
-
         float traveledDistance = 0f;
 
         while (traveledDistance < maxDistance)
@@ -199,13 +203,12 @@ public class DaggerWeapon : WeaponBase
 
             Vector2 movement = throwDirection * step;
 
-            // Kiểm tra tất cả Enemy trên đường bay.
             CheckEnemiesOnPath(
                 transform.position,
-                movement
+                movement,
+                damageInfo
             );
 
-            // Luôn tiếp tục bay, không dừng khi trúng Enemy.
             transform.position += (Vector3)movement;
 
             traveledDistance += step;
@@ -213,10 +216,7 @@ public class DaggerWeapon : WeaponBase
             yield return null;
         }
 
-        // =========================
         // RETURN
-        // =========================
-
         isReturning = true;
 
         daggerCollider.enabled = false;
@@ -265,7 +265,8 @@ public class DaggerWeapon : WeaponBase
 
     private void CheckEnemiesOnPath(
         Vector2 startPosition,
-        Vector2 movement
+        Vector2 movement,
+        WeaponDamageInfo damageInfo
     )
     {
         if (movement.sqrMagnitude < 0.000001f)
@@ -297,7 +298,6 @@ public class DaggerWeapon : WeaponBase
             if (!enemy.gameObject.activeInHierarchy)
                 continue;
 
-            // Chỉ gây sát thương nếu Enemy thực sự nằm gần đoạn bay.
             Vector2 enemyPosition = hit.bounds.ClosestPoint(
                 startPosition + movement * 0.5f
             );
@@ -317,11 +317,24 @@ public class DaggerWeapon : WeaponBase
             if (distanceToPath > hitRadius + hit.bounds.extents.magnitude)
                 continue;
 
-            // Mỗi Enemy chỉ nhận sát thương một lần.
+            // Mỗi Enemy chỉ nhận sát thương một lần mỗi lượt ném.
             if (!hitEnemies.Add(enemy))
                 continue;
 
-            enemy.TakeDamage(Damage);
+            // Mỗi Enemy có một lần kiểm tra Critical riêng.
+            bool isCritical;
+
+            float finalDamage = damageInfo.RollDamage(
+                out isCritical
+            );
+
+            enemy.TakeDamage(finalDamage);
+
+            Debug.Log(
+                $"Dagger gây {finalDamage} Damage | " +
+                $"Critical: {isCritical}",
+                enemy
+            );
         }
     }
 
@@ -405,10 +418,6 @@ public class DaggerWeapon : WeaponBase
             ? (Vector2)targetCollider.bounds.center
             : (Vector2)target.transform.position;
     }
-
-    // =========================
-    // GIZMOS
-    // =========================
 
     private void OnDrawGizmosSelected()
     {

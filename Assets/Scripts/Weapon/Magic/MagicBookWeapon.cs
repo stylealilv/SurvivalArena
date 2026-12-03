@@ -50,14 +50,18 @@ public class MagicBookWeapon : WeaponBase
         {
             magicProjectile.Initialize(
                 direction,
-                Damage,
+                CreateDamageInfo(),
                 projectileSpeed,
                 explosionRadius
             );
         }
         else
         {
-            Debug.LogError("Projectile Prefab thiếu MagicProjectile!", projectile);
+            Debug.LogError(
+                "Projectile Prefab thiếu MagicProjectile!",
+                projectile
+            );
+
             Destroy(projectile);
         }
     }

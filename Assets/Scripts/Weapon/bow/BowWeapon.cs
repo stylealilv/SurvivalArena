@@ -97,7 +97,7 @@ public class BowWeapon : WeaponBase
         {
             projectile.Initialize(
                 direction,
-                Damage,
+                CreateDamageInfo(),
                 arrowSpeed,
                 isSpecial,
                 knockbackForce

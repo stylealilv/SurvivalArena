@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58bd059fa6e5bd74a8c026e8715cc32d, type: 3}
   m_Name: WaveData_01
   m_EditorClassIdentifier: Assembly-CSharp::WaveData
-  waveDuration: 5
+  waveDuration: 15
   spawnInterval: 2
   spawnEntries:
   - enemyPrefab: {fileID: 3992630107493626735, guid: 6ad488aeef91ff44b892d7580fd43bfb, type: 3}

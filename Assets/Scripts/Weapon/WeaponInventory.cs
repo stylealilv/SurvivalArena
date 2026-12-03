@@ -12,20 +12,24 @@ public class WeaponInventory : MonoBehaviour
     [SerializeField] private Transform weaponHolder;
 
     private CharacterClassType characterClass;
+    private CharacterStats characterStats;
 
     private WeaponData equippedWeapon;
     private WeaponInstance equippedWeaponInstance;
     private GameObject equippedWeaponObject;
 
     public WeaponData EquippedWeapon => equippedWeapon;
-    public WeaponInstance EquippedWeaponInstance => equippedWeaponInstance;
+
+    public WeaponInstance EquippedWeaponInstance =>
+        equippedWeaponInstance;
+
     public List<WeaponData> OwnedWeapons => ownedWeapons;
 
     public void Initialize(CharacterData characterData)
     {
         if (characterData == null)
         {
-            Debug.LogError("CharacterData is null!");
+            Debug.LogError("CharacterData is null!", this);
             return;
         }
 
@@ -35,9 +39,18 @@ public class WeaponInventory : MonoBehaviour
             return;
         }
 
+        characterStats = GetComponent<CharacterStats>();
+
+        if (characterStats == null)
+        {
+            Debug.LogError("CharacterStats chưa tồn tại!", this);
+            return;
+        }
+
         characterClass = characterData.classType;
 
         ownedWeapons.Clear();
+
         equippedWeapon = null;
         equippedWeaponInstance = null;
 
@@ -51,18 +64,26 @@ public class WeaponInventory : MonoBehaviour
 
         if (startingWeapon == null)
         {
-            Debug.LogError("Character has no starting weapon!");
+            Debug.LogError("Character has no starting weapon!", this);
             return;
         }
 
-        AddWeapon(startingWeapon);
+        if (!AddWeapon(startingWeapon))
+        {
+            Debug.LogError(
+                "Không thể thêm Starting Weapon vào Inventory!",
+                this
+            );
+            return;
+        }
 
         Debug.Log("Weapon Inventory initialized!");
     }
 
     private bool IsWeaponCompatible(WeaponData weapon)
     {
-        if (weapon == null) return false;
+        if (weapon == null)
+            return false;
 
         switch (characterClass)
         {
@@ -84,7 +105,7 @@ public class WeaponInventory : MonoBehaviour
     {
         if (weapon == null)
         {
-            Debug.LogWarning("Weapon is null!");
+            Debug.LogWarning("Weapon is null!", this);
             return false;
         }
 
@@ -92,30 +113,40 @@ public class WeaponInventory : MonoBehaviour
         {
             Debug.LogWarning(
                 characterClass + " cannot use " +
-                weapon.weaponType + " weapon!"
+                weapon.weaponType + " weapon!",
+                this
             );
+
             return false;
         }
 
         if (ownedWeapons.Contains(weapon))
         {
-            Debug.LogWarning("Weapon already exists in inventory!");
+            Debug.LogWarning("Weapon already exists in inventory!", this);
             return false;
         }
 
         if (weapon.weaponPrefab == null)
         {
             Debug.LogError(
-                weapon.weaponName + " chưa có Weapon Prefab!"
+                weapon.weaponName + " chưa có Weapon Prefab!",
+                this
             );
+
             return false;
         }
 
         ownedWeapons.Add(weapon);
 
+        // Nếu chưa có vũ khí được trang bị,
+        // phải trang bị thành công mới xem AddWeapon là thành công.
         if (equippedWeapon == null)
         {
-            EquipWeapon(weapon);
+            if (!EquipWeapon(weapon))
+            {
+                ownedWeapons.Remove(weapon);
+                return false;
+            }
         }
 
         return true;
@@ -125,20 +156,28 @@ public class WeaponInventory : MonoBehaviour
     {
         if (weapon == null || !ownedWeapons.Contains(weapon))
         {
-            Debug.LogWarning("Cannot equip this weapon!");
+            Debug.LogWarning("Cannot equip this weapon!", this);
             return false;
         }
 
         if (weapon.weaponPrefab == null)
         {
-            Debug.LogError("Weapon Prefab chưa được gán!");
+            Debug.LogError("Weapon Prefab chưa được gán!", this);
             return false;
         }
 
-        // Tạo WeaponInstance
-        WeaponInstance newInstance = new WeaponInstance(weapon);
+        if (characterStats == null)
+        {
+            Debug.LogError("CharacterStats chưa được khởi tạo!", this);
+            return false;
+        }
 
-        // Tạo Weapon Prefab
+        WeaponInstance newInstance = new WeaponInstance(
+            weapon,
+            characterStats,
+            characterStats.CurrentLevel
+        );
+
         GameObject newWeaponObject = Instantiate(
             weapon.weaponPrefab,
             weaponHolder
@@ -147,7 +186,6 @@ public class WeaponInventory : MonoBehaviour
         newWeaponObject.transform.localPosition = Vector3.zero;
         newWeaponObject.transform.localRotation = Quaternion.identity;
 
-        // Kiểm tra WeaponBase
         WeaponBase weaponBase =
             newWeaponObject.GetComponent<WeaponBase>();
 
@@ -162,10 +200,8 @@ public class WeaponInventory : MonoBehaviour
             return false;
         }
 
-        // Khởi tạo chỉ số cho vũ khí
         weaponBase.Initialize(newInstance);
 
-        // Hủy vũ khí cũ sau khi vũ khí mới đã hợp lệ
         if (equippedWeaponObject != null)
         {
             Destroy(equippedWeaponObject);
@@ -178,5 +214,14 @@ public class WeaponInventory : MonoBehaviour
         Debug.Log("Equipped weapon: " + weapon.weaponName);
 
         return true;
+    }
+
+    // Đồng bộ Weapon Level với Character Level
+    public void SetWeaponLevel(int newLevel)
+    {
+        if (equippedWeaponInstance == null)
+            return;
+
+        equippedWeaponInstance.SetLevel(newLevel);
     }
 }
