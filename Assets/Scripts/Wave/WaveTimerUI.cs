@@ -16,6 +16,9 @@ public class WaveTimerUI : MonoBehaviour
     {
         if (statusText != null)
             statusText.text = "";
+
+        if (timerText != null)
+            timerText.text = "00:00";
     }
 
     private void OnEnable()
@@ -25,7 +28,7 @@ public class WaveTimerUI : MonoBehaviour
 
         if (waveManager == null)
         {
-            Debug.LogError("Không tìm thấy WaveManager!", this);
+            Debug.LogError("WaveTimerUI không tìm thấy WaveManager!", this);
             return;
         }
 
@@ -35,28 +38,8 @@ public class WaveTimerUI : MonoBehaviour
         waveManager.OnShopStarted += HandleShopStarted;
         waveManager.OnAllWavesCompleted += HandleAllWavesCompleted;
 
-        // Cập nhật UI nếu Wave đã bắt đầu trước khi UI được bật.
-        if (waveManager.CurrentState == WaveManager.WaveState.Combat)
-        {
-            HandleWaveStarted(
-                waveManager.CurrentWaveData,
-                waveManager.CurrentWaveNumber
-            );
-
-            HandleTimerUpdated(waveManager.RemainingTime);
-        }
-        else if (waveManager.CurrentState == WaveManager.WaveState.WaveEndProcessing)
-        {
-            HandleWaveEnded(waveManager.CurrentWaveNumber);
-        }
-        else if (waveManager.CurrentState == WaveManager.WaveState.Shop)
-        {
-            HandleShopStarted(waveManager.CurrentWaveNumber);
-        }
-        else if (waveManager.CurrentState == WaveManager.WaveState.AllWavesCompleted)
-        {
-            HandleAllWavesCompleted();
-        }
+        // Đồng bộ UI nếu Wave đã bắt đầu trước đó.
+        SyncCurrentWaveState();
     }
 
     private void OnDisable()
@@ -71,8 +54,44 @@ public class WaveTimerUI : MonoBehaviour
         waveManager.OnAllWavesCompleted -= HandleAllWavesCompleted;
     }
 
+    private void SyncCurrentWaveState()
+    {
+        switch (waveManager.CurrentState)
+        {
+            case WaveManager.WaveState.Combat:
+
+                HandleWaveStarted(
+                    waveManager.CurrentWaveData,
+                    waveManager.CurrentWaveNumber
+                );
+
+                HandleTimerUpdated(waveManager.RemainingTime);
+                break;
+
+            case WaveManager.WaveState.WaveEndProcessing:
+
+                HandleWaveEnded(waveManager.CurrentWaveNumber);
+                break;
+
+            case WaveManager.WaveState.Shop:
+
+                HandleShopStarted(waveManager.CurrentWaveNumber);
+                break;
+
+            case WaveManager.WaveState.AllWavesCompleted:
+
+                HandleAllWavesCompleted();
+                break;
+        }
+    }
+
+    // ==============================
+    // WAVE STARTED
+    // ==============================
+
     private void HandleWaveStarted(WaveData data, int waveNumber)
     {
+
         if (waveText != null)
             waveText.text = $"WAVE {waveNumber}";
 
@@ -82,6 +101,10 @@ public class WaveTimerUI : MonoBehaviour
         if (data != null)
             HandleTimerUpdated(data.waveDuration);
     }
+
+    // ==============================
+    // TIMER UPDATED
+    // ==============================
 
     private void HandleTimerUpdated(float remainingTime)
     {
@@ -95,8 +118,14 @@ public class WaveTimerUI : MonoBehaviour
             timerText.text = $"{minutes:00}:{seconds:00}";
     }
 
+    // ==============================
+    // WAVE ENDED
+    // ==============================
+
     private void HandleWaveEnded(int waveNumber)
     {
+        Debug.Log($"WaveTimerUI: Wave {waveNumber} hoàn thành!");
+
         if (waveText != null)
             waveText.text = $"WAVE {waveNumber}";
 
@@ -107,11 +136,17 @@ public class WaveTimerUI : MonoBehaviour
             statusText.text = "WAVE COMPLETE!";
     }
 
+    // ==============================
+    // SHOP STARTED
+    // ==============================
+
     private void HandleShopStarted(int waveNumber)
     {
-        if (statusText != null)
-            statusText.text = "SHOP PHASE";
     }
+
+    // ==============================
+    // ALL WAVES COMPLETED
+    // ==============================
 
     private void HandleAllWavesCompleted()
     {

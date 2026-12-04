@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -43,6 +44,9 @@ public class CharacterStats : MonoBehaviour
     private readonly List<StatModifier> modifiers =
         new List<StatModifier>();
 
+    // Events
+    public event Action OnStatsChanged;
+
     // Final Character Stats
     public float MaxHP { get; private set; }
     public float MoveSpeed { get; private set; }
@@ -86,6 +90,10 @@ public class CharacterStats : MonoBehaviour
         pickupRangeCollector =
             GetComponentInChildren<PickupRangeCollector>(true);
     }
+
+    // =========================================
+    // INITIALIZATION
+    // =========================================
 
     public void Initialize(CharacterData data)
     {
@@ -148,11 +156,17 @@ public class CharacterStats : MonoBehaviour
         // Reset Modifier
         modifiers.Clear();
 
+        Debug.Log(
+            $"INITIALIZE | Object: {gameObject.name} | " +
+            $"Character: {characterData.characterName} | " +
+            $"Base HP: {baseMaxHP} | " +
+            $"Base Move Speed: {baseMoveSpeed}",
+            this
+        );
+
         RecalculateFinalStats();
 
-        // Khởi tạo HP đầy đủ ở lần đầu
         health.SetMaxHP(MaxHP);
-
         movement.SetMoveSpeed(MoveSpeed);
 
         classHandler.Initialize(characterData);
@@ -162,6 +176,10 @@ public class CharacterStats : MonoBehaviour
             $"Character initialized: {characterData.characterName}"
         );
     }
+
+    // =========================================
+    // MODIFIER CALCULATION
+    // =========================================
 
     private void GetModifierTotals(
         StatType statType,
@@ -202,10 +220,6 @@ public class CharacterStats : MonoBehaviour
             (baseValue + growthValue + flatBonus)
             * percentMultiplier;
     }
-
-    // =========================================
-    // ECONOMY STAT CALCULATIONS
-    // =========================================
 
     private float CalculateItemPriceDiscount()
     {
@@ -269,10 +283,24 @@ public class CharacterStats : MonoBehaviour
             out percentMultiplier
         );
 
-        MaxHP = Mathf.Max(
-            1f,
-            CalculateStat(baseMaxHP, growthMaxHP, flat, percentMultiplier)
+        float calculatedMaxHP = CalculateStat(
+            baseMaxHP,
+            growthMaxHP,
+            flat,
+            percentMultiplier
         );
+
+        Debug.Log(
+            $"MAX HP DEBUG | " +
+            $"Base: {baseMaxHP} | " +
+            $"Growth: {growthMaxHP} | " +
+            $"Flat: {flat} | " +
+            $"Multiplier: {percentMultiplier} | " +
+            $"Calculated: {calculatedMaxHP}",
+            this
+        );
+
+        MaxHP = Mathf.Max(1f, calculatedMaxHP);
 
         // Move Speed
         GetModifierTotals(
@@ -283,7 +311,12 @@ public class CharacterStats : MonoBehaviour
 
         MoveSpeed = Mathf.Max(
             0f,
-            CalculateStat(baseMoveSpeed, growthMoveSpeed, flat, percentMultiplier)
+            CalculateStat(
+                baseMoveSpeed,
+                growthMoveSpeed,
+                flat,
+                percentMultiplier
+            )
         );
 
         // Character Damage
@@ -309,7 +342,12 @@ public class CharacterStats : MonoBehaviour
 
         AttackSpeedMultiplier = Mathf.Max(
             0.01f,
-            CalculateStat(baseAttackSpeed, growthAttackSpeed, flat, percentMultiplier)
+            CalculateStat(
+                baseAttackSpeed,
+                growthAttackSpeed,
+                flat,
+                percentMultiplier
+            )
         );
 
         // Character Range Bonus
@@ -365,7 +403,12 @@ public class CharacterStats : MonoBehaviour
         );
 
         PickupRange = Mathf.Clamp(
-            CalculateStat(basePickupRange, 0f, flat, percentMultiplier),
+            CalculateStat(
+                basePickupRange,
+                0f,
+                flat,
+                percentMultiplier
+            ),
             0f,
             MAX_PICKUP_RANGE
         );
@@ -421,7 +464,7 @@ public class CharacterStats : MonoBehaviour
         // XP Gain
         XPGain = CalculateXPGain();
 
-        // Update consumers
+        // Update Consumers
         if (health != null && health.MaxHP > 0f)
         {
             health.UpdateMaxHP(MaxHP);
@@ -445,6 +488,8 @@ public class CharacterStats : MonoBehaviour
         {
             pickupRangeCollector.SetPickupRange(PickupRange);
         }
+
+        OnStatsChanged?.Invoke();
     }
 
     // =========================================
@@ -459,12 +504,29 @@ public class CharacterStats : MonoBehaviour
             return;
         }
 
+        Debug.Log(
+            $"ADD MODIFIER | Object: {gameObject.name} | " +
+            $"Character: {(characterData != null ? characterData.characterName : "NULL")} | " +
+            $"Base HP: {baseMaxHP} | " +
+            $"Base Move Speed: {baseMoveSpeed}",
+            this
+        );
+
         modifiers.Add(modifier);
+
         RecalculateFinalStats();
 
         Debug.Log(
+            $"SAU RECALCULATE | " +
+            $"MaxHP: {MaxHP} | " +
+            $"HP Regen: {HPRegeneration}",
+            this
+        );
+
+        Debug.Log(
             $"Đã thêm Modifier: {modifier.statType} | " +
-            $"{modifier.modifierType} | {modifier.value}"
+            $"{modifier.modifierType} | {modifier.value}",
+            this
         );
     }
 

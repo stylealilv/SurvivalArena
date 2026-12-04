@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -18,6 +19,9 @@ public class WeaponInventory : MonoBehaviour
     private WeaponInstance equippedWeaponInstance;
     private GameObject equippedWeaponObject;
 
+    // Thông báo khi vũ khí hoặc Weapon Stats thay đổi.
+    public event Action OnWeaponStatsChanged;
+
     public WeaponData EquippedWeapon => equippedWeapon;
 
     public WeaponInstance EquippedWeaponInstance =>
@@ -29,13 +33,11 @@ public class WeaponInventory : MonoBehaviour
     {
         if (characterData == null)
         {
-            Debug.LogError("CharacterData is null!", this);
             return;
         }
 
         if (weaponHolder == null)
         {
-            Debug.LogError("WeaponHolder chưa được gán!", this);
             return;
         }
 
@@ -43,7 +45,6 @@ public class WeaponInventory : MonoBehaviour
 
         if (characterStats == null)
         {
-            Debug.LogError("CharacterStats chưa tồn tại!", this);
             return;
         }
 
@@ -64,20 +65,15 @@ public class WeaponInventory : MonoBehaviour
 
         if (startingWeapon == null)
         {
-            Debug.LogError("Character has no starting weapon!", this);
             return;
         }
 
         if (!AddWeapon(startingWeapon))
         {
-            Debug.LogError(
-                "Không thể thêm Starting Weapon vào Inventory!",
-                this
-            );
+            
             return;
         }
 
-        Debug.Log("Weapon Inventory initialized!");
     }
 
     private bool IsWeaponCompatible(WeaponData weapon)
@@ -105,41 +101,30 @@ public class WeaponInventory : MonoBehaviour
     {
         if (weapon == null)
         {
-            Debug.LogWarning("Weapon is null!", this);
-            return false;
+            
         }
 
         if (!IsWeaponCompatible(weapon))
         {
-            Debug.LogWarning(
-                characterClass + " cannot use " +
-                weapon.weaponType + " weapon!",
-                this
-            );
+            
 
             return false;
         }
 
         if (ownedWeapons.Contains(weapon))
         {
-            Debug.LogWarning("Weapon already exists in inventory!", this);
             return false;
         }
 
         if (weapon.weaponPrefab == null)
         {
-            Debug.LogError(
-                weapon.weaponName + " chưa có Weapon Prefab!",
-                this
-            );
+            
 
             return false;
         }
 
         ownedWeapons.Add(weapon);
 
-        // Nếu chưa có vũ khí được trang bị,
-        // phải trang bị thành công mới xem AddWeapon là thành công.
         if (equippedWeapon == null)
         {
             if (!EquipWeapon(weapon))
@@ -156,19 +141,16 @@ public class WeaponInventory : MonoBehaviour
     {
         if (weapon == null || !ownedWeapons.Contains(weapon))
         {
-            Debug.LogWarning("Cannot equip this weapon!", this);
             return false;
         }
 
         if (weapon.weaponPrefab == null)
         {
-            Debug.LogError("Weapon Prefab chưa được gán!", this);
             return false;
         }
 
         if (characterStats == null)
         {
-            Debug.LogError("CharacterStats chưa được khởi tạo!", this);
             return false;
         }
 
@@ -191,10 +173,7 @@ public class WeaponInventory : MonoBehaviour
 
         if (weaponBase == null)
         {
-            Debug.LogError(
-                "Weapon Prefab thiếu WeaponBase!",
-                newWeaponObject
-            );
+            
 
             Destroy(newWeaponObject);
             return false;
@@ -211,7 +190,8 @@ public class WeaponInventory : MonoBehaviour
         equippedWeaponInstance = newInstance;
         equippedWeaponObject = newWeaponObject;
 
-        Debug.Log("Equipped weapon: " + weapon.weaponName);
+        OnWeaponStatsChanged?.Invoke();
+
 
         return true;
     }
@@ -223,5 +203,7 @@ public class WeaponInventory : MonoBehaviour
             return;
 
         equippedWeaponInstance.SetLevel(newLevel);
+
+        OnWeaponStatsChanged?.Invoke();
     }
 }

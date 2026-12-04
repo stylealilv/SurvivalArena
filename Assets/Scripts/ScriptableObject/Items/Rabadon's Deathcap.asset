@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
+  m_Name: Rabadon's Deathcap
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: 'Rabadon''s Deathcap '
+  icon: {fileID: 5824893413176989568, guid: 0a577896c3ae15141b78d26353a603e8, type: 3}
+  tier: 0
+  buyPrice: 15
+  sellPrice: 8
+  statBonuses:
+  - statType: 0
+    modifierType: 0
+    value: 10
+  - statType: 1
+    modifierType: 0
+    value: 2
+  - statType: 7
+    modifierType: 0
+    value: 0.05

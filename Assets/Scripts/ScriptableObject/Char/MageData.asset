@@ -19,9 +19,9 @@ MonoBehaviour:
   classType: 0
   maxHP: 80
   moveSpeed: 5
-  baseDamage: 0
-  baseCritChance: 0
-  baseCritDamage: 2
+  baseDamage: 10
+  baseCritChance: 0.05
+  baseCritDamage: 1
   basePickupRange: 0
   classGrowthData: {fileID: 11400000, guid: 8966dbe068c38224197c45d1e331f48e, type: 2}
   startingWeapon: {fileID: 11400000, guid: 4b3c80d5153b1714894709df0c5b720c, type: 2}

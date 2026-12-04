@@ -101,6 +101,7 @@ GameObject:
   - component: {fileID: 2039130607153707776}
   - component: {fileID: 5792813183499672401}
   - component: {fileID: 1480766731949090698}
+  - component: {fileID: 4604621445820298403}
   m_Layer: 0
   m_Name: Character
   m_TagString: Player
@@ -351,6 +352,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ExperienceLevelSystem
   baseExperienceRequired: 20
   growthRate: 1.5
+--- !u!114 &4604621445820298403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4121063648837922247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54398d730e12e89498efb3837c107acc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerItemInventory
+  ownedItems: []
 --- !u!1 &4650097848755111099
 GameObject:
   m_ObjectHideFlags: 0

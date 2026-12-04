@@ -26,18 +26,26 @@ public class WaveManager : MonoBehaviour
 
     private WaveState currentState = WaveState.Idle;
 
-    // Public Properties
     public int CurrentWaveNumber => currentWaveIndex + 1;
-
     public float RemainingTime => remainingTime;
-
     public WaveState CurrentState => currentState;
+
+    public bool HasNextWave =>
+        waveList != null &&
+        currentWaveIndex >= 0 &&
+        currentWaveIndex < waveList.Count - 1;
+
+    public bool IsLastWave =>
+        waveList != null &&
+        currentWaveIndex >= 0 &&
+        currentWaveIndex == waveList.Count - 1;
 
     public WaveData CurrentWaveData
     {
         get
         {
-            if (currentWaveIndex < 0 ||
+            if (waveList == null ||
+                currentWaveIndex < 0 ||
                 currentWaveIndex >= waveList.Count)
             {
                 return null;
@@ -47,23 +55,21 @@ public class WaveManager : MonoBehaviour
         }
     }
 
-    // Events
     public event Action<WaveData, int> OnWaveStarted;
-
     public event Action<float> OnWaveTimerUpdated;
-
     public event Action<int> OnWaveEnded;
-
     public event Action<int> OnShopStarted;
-
     public event Action OnAllWavesCompleted;
 
     private void Start()
     {
-        if (startFirstWaveOnPlay)
-        {
-            StartFirstWave();
-        }
+        if (!startFirstWaveOnPlay)
+            return;
+
+        // Đọc Wave được chọn từ Main Menu.
+        int waveToStart = GameSaveSystem.ConsumePendingWave();
+
+        StartWaveAt(waveToStart);
     }
 
     private void Update()
@@ -74,34 +80,31 @@ public class WaveManager : MonoBehaviour
         UpdateWaveTimer();
     }
 
-    // =========================================
-    // WAVE TIMER
-    // =========================================
-
     private void UpdateWaveTimer()
     {
         remainingTime -= Time.deltaTime;
-
         remainingTime = Mathf.Max(0f, remainingTime);
 
         OnWaveTimerUpdated?.Invoke(remainingTime);
 
         if (remainingTime <= 0f)
-        {
             EndCurrentWave();
-        }
     }
 
-    // =========================================
-    // START WAVE
-    // =========================================
-
+    // Bắt đầu từ Wave 1.
     public void StartFirstWave()
+    {
+        StartWaveAt(1);
+    }
+
+    // Bắt đầu từ Wave được chỉ định.
+    public void StartWaveAt(int waveNumber)
     {
         if (currentState != WaveState.Idle)
         {
             Debug.LogWarning(
-                "Không thể bắt đầu Wave đầu tiên!"
+                "Không thể bắt đầu Wave vì game không ở trạng thái Idle.",
+                this
             );
 
             return;
@@ -109,11 +112,22 @@ public class WaveManager : MonoBehaviour
 
         if (waveList == null || waveList.Count == 0)
         {
-            Debug.LogError("Wave List đang trống!", this);
+            Debug.LogError(
+                "WaveList chưa có dữ liệu!",
+                this
+            );
+
             return;
         }
 
-        currentWaveIndex = 0;
+        // Giới hạn Wave trong phạm vi WaveList.
+        waveNumber = Mathf.Clamp(
+            waveNumber,
+            1,
+            waveList.Count
+        );
+
+        currentWaveIndex = waveNumber - 1;
 
         StartCurrentWave();
     }
@@ -121,19 +135,10 @@ public class WaveManager : MonoBehaviour
     public void StartNextWave()
     {
         if (currentState != WaveState.Shop)
-        {
-            Debug.LogWarning(
-                "Chỉ có thể bắt đầu Wave tiếp theo từ Shop!"
-            );
-
             return;
-        }
 
-        if (currentWaveIndex + 1 >= waveList.Count)
-        {
-            CompleteAllWaves();
+        if (!HasNextWave)
             return;
-        }
 
         currentWaveIndex++;
 
@@ -147,7 +152,7 @@ public class WaveManager : MonoBehaviour
         if (data == null)
         {
             Debug.LogError(
-                "WaveData chưa được gán hoặc không hợp lệ!",
+                "WaveData không hợp lệ!",
                 this
             );
 
@@ -157,7 +162,7 @@ public class WaveManager : MonoBehaviour
         if (data.waveDuration <= 0f)
         {
             Debug.LogError(
-                "Wave Duration phải lớn hơn 0!",
+                $"Wave {CurrentWaveNumber} có waveDuration không hợp lệ!",
                 this
             );
 
@@ -167,7 +172,7 @@ public class WaveManager : MonoBehaviour
         if (data.spawnInterval <= 0f)
         {
             Debug.LogError(
-                "Spawn Interval phải lớn hơn 0!",
+                $"Wave {CurrentWaveNumber} có spawnInterval không hợp lệ!",
                 this
             );
 
@@ -175,81 +180,49 @@ public class WaveManager : MonoBehaviour
         }
 
         remainingTime = data.waveDuration;
-
         currentState = WaveState.Combat;
 
-        Debug.Log(
-            $"Bắt đầu Wave {CurrentWaveNumber} - " +
-            $"Thời gian: {remainingTime}s"
-        );
-
         OnWaveTimerUpdated?.Invoke(remainingTime);
-
         OnWaveStarted?.Invoke(data, CurrentWaveNumber);
-    }
 
-    // =========================================
-    // END WAVE
-    // =========================================
+        Debug.Log($"Bắt đầu Wave {CurrentWaveNumber}");
+    }
 
     private void EndCurrentWave()
     {
         if (currentState != WaveState.Combat)
             return;
 
-        // Chuyển sang trạng thái xử lý kết thúc Wave.
         currentState = WaveState.WaveEndProcessing;
-
         remainingTime = 0f;
 
-        Debug.Log(
-            $"Wave {CurrentWaveNumber} đã kết thúc! " +
-            "Bắt đầu xử lý cuối Wave."
-        );
-
         OnWaveTimerUpdated?.Invoke(remainingTime);
-
-        // Thông báo cho EnemySpawnManager dừng Spawn
-        // và xóa toàn bộ Enemy còn sống.
         OnWaveEnded?.Invoke(CurrentWaveNumber);
     }
-
-    // =========================================
-    // COMPLETE WAVE END PROCESSING
-    // =========================================
 
     public void CompleteWaveEndProcessing()
     {
         if (currentState != WaveState.WaveEndProcessing)
-        {
-            Debug.LogWarning(
-                "Không thể hoàn tất xử lý cuối Wave " +
-                "vì Wave hiện tại không ở trạng thái WaveEndProcessing!",
-                this
-            );
+            return;
 
+        if (!HasNextWave)
+        {
+            CompleteAllWaves();
             return;
         }
 
         currentState = WaveState.Shop;
 
-        Debug.Log(
-            $"Đã hoàn tất xử lý Wave {CurrentWaveNumber}. " +
-            "Chuyển sang Shop."
-        );
-
         OnShopStarted?.Invoke(CurrentWaveNumber);
     }
 
-    // =========================================
-    // COMPLETE ALL WAVES
-    // =========================================
-
     private void CompleteAllWaves()
     {
-        currentState = WaveState.AllWavesCompleted;
+        if (currentState == WaveState.AllWavesCompleted)
+            return;
 
-        Debug.Log("Đã hoàn thành tất cả các Wave!");
+        currentState = WaveState.AllWavesCompleted;
+        remainingTime = 0f;
 
         OnAllWavesCompleted?.Invoke();
     }

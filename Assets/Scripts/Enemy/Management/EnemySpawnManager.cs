@@ -47,7 +47,6 @@ public class EnemySpawnManager : MonoBehaviour
 
         if (waveManager == null)
         {
-            Debug.LogError("Không tìm thấy WaveManager!", this);
             return;
         }
 
@@ -59,10 +58,7 @@ public class EnemySpawnManager : MonoBehaviour
 
         if (rewardManager == null)
         {
-            Debug.LogError(
-                "Không tìm thấy EnemyRewardManager!",
-                this
-            );
+            
         }
 
         waveManager.OnWaveStarted += HandleWaveStarted;
@@ -99,10 +95,7 @@ public class EnemySpawnManager : MonoBehaviour
         }
         else
         {
-            Debug.LogError(
-                "Không tìm thấy GameObject có Tag Player!",
-                this
-            );
+            
         }
     }
 
@@ -116,7 +109,6 @@ public class EnemySpawnManager : MonoBehaviour
     {
         if (data == null)
         {
-            Debug.LogError("WaveData không hợp lệ!", this);
             return;
         }
 
@@ -135,19 +127,14 @@ public class EnemySpawnManager : MonoBehaviour
 
         isSpawning = true;
 
-        Debug.Log(
-            $"EnemySpawnManager bắt đầu Spawn Wave {waveNumber}"
-        );
+
 
         spawnCoroutine = StartCoroutine(SpawnRoutine());
     }
 
     private void HandleWaveEnded(int waveNumber)
     {
-        Debug.Log(
-            $"Wave {waveNumber} kết thúc. " +
-            "Bắt đầu dọn dẹp Enemy!"
-        );
+
 
         // 1. Dừng mọi hoạt động Spawn.
         StopSpawning();
@@ -158,9 +145,6 @@ public class EnemySpawnManager : MonoBehaviour
         // 3. Xóa toàn bộ Enemy còn sống.
         DestroyAllEnemies();
 
-        Debug.Log(
-            $"Đã hoàn tất Enemy Cleanup tại Wave {waveNumber}!"
-        );
     }
 
     // =========================================
@@ -176,10 +160,7 @@ public class EnemySpawnManager : MonoBehaviour
 
             if (selectedEntry == null)
             {
-                Debug.LogWarning(
-                    "Không còn Enemy hợp lệ để Spawn trong Wave này!",
-                    this
-                );
+                
 
                 isSpawning = false;
                 spawnCoroutine = null;
@@ -375,7 +356,6 @@ public class EnemySpawnManager : MonoBehaviour
 
         if (newEnemy == null)
         {
-            Debug.LogError("Không thể tạo Enemy!", this);
             return;
         }
 
@@ -398,10 +378,7 @@ public class EnemySpawnManager : MonoBehaviour
 
         spawnCounts[entry] = currentCount + 1;
 
-        Debug.Log(
-            $"Spawn {entry.enemyData.enemyName}: " +
-            $"{spawnCounts[entry]}/{entry.maxSpawnCount}"
-        );
+        
     }
 
     // =========================================
@@ -475,8 +452,6 @@ public class EnemySpawnManager : MonoBehaviour
             destroyedCount++;
         }
 
-        Debug.Log(
-            $"Đã xóa {destroyedCount} Enemy khỏi Scene!"
-        );
+        
     }
 }

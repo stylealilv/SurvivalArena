@@ -19,4 +19,4 @@ MonoBehaviour:
   damageToPlayer: 5
   expReward: 0
   goldReward: 0
-  crateDropChance: 20
+  crateDropChance: 5

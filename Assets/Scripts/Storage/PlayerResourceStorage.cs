@@ -114,9 +114,11 @@ public class PlayerResourceStorage : MonoBehaviour
         currentCrates++;
 
         Debug.Log(
-            $"Đã nhặt 1 Crate. Tổng Crate: {currentCrates}",
-            this
-        );
+    $"[CRATE DEBUG] ADD | " +
+    $"Object: {gameObject.name} | " +
+    $"Crates: {currentCrates}",
+    this
+);
 
         OnCrateChanged?.Invoke(currentCrates);
     }

@@ -1,5 +1,6 @@
 ﻿
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,12 +8,12 @@ public class HealthBarHUD : MonoBehaviour
 {
     [Header("UI References")]
     [SerializeField] private Image healthBarFill;
+    [SerializeField] private TMP_Text healthText;
 
     [Header("Player Search Settings")]
     [SerializeField] private float searchInterval = 0.5f;
 
     private CharacterHealth characterHealth;
-
     private Coroutine searchCoroutine;
 
     private void OnEnable()
@@ -48,7 +49,7 @@ public class HealthBarHUD : MonoBehaviour
                 }
             }
 
-            // Kiểm tra dự phòng nếu HP được thay đổi trực tiếp
+            // Kiểm tra dự phòng nếu HP thay đổi trực tiếp.
             if (characterHealth != null)
             {
                 RefreshHealthBar();
@@ -69,8 +70,6 @@ public class HealthBarHUD : MonoBehaviour
         characterHealth.OnHealthChanged += HandleHealthChanged;
 
         RefreshHealthBar();
-
-        Debug.Log("HealthBarHUD đã kết nối với Player!", this);
     }
 
     private void UnbindPlayer()
@@ -100,11 +99,22 @@ public class HealthBarHUD : MonoBehaviour
 
     private void UpdateHealthBar(float currentHP, float maxHP)
     {
-        if (healthBarFill == null || maxHP <= 0f)
+        if (maxHP <= 0f)
             return;
 
-        healthBarFill.fillAmount = Mathf.Clamp01(
-            currentHP / maxHP
-        );
+        // Cập nhật thanh máu.
+        if (healthBarFill != null)
+        {
+            healthBarFill.fillAmount = Mathf.Clamp01(
+                currentHP / maxHP
+            );
+        }
+
+        // Cập nhật chữ HP.
+        if (healthText != null)
+        {
+            healthText.text =
+                $"{Mathf.CeilToInt(currentHP)}/{Mathf.CeilToInt(maxHP)}";
+        }
     }
 }

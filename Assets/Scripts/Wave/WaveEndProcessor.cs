@@ -1,6 +1,6 @@
 ﻿
-using System.Collections;
 using System;
+using System.Collections;
 using UnityEngine;
 
 public class WaveEndProcessor : MonoBehaviour
@@ -10,6 +10,7 @@ public class WaveEndProcessor : MonoBehaviour
         None,
         WaitingForResourceCollection,
         WaitingForExperienceProcessing,
+        WaitingForCrateSelection,
         Completed
     }
 
@@ -17,28 +18,23 @@ public class WaveEndProcessor : MonoBehaviour
     [SerializeField] private WaveManager waveManager;
 
     private Coroutine processingCoroutine;
-
     private ProcessingStage currentStage = ProcessingStage.None;
 
     private bool isResourceCollectionCompleted;
     private bool isExperienceProcessingCompleted;
+    private bool isCrateSelectionCompleted;
 
     public ProcessingStage CurrentStage => currentStage;
 
-    // Các sự kiện để hệ thống khác đăng ký xử lý.
     public event Action OnResourceCollectionRequested;
+    public event Action OnResourceCollectionCompleted;
     public event Action OnExperienceProcessingRequested;
-
-    // =========================================
-    // UNITY LIFECYCLE
-    // =========================================
+    public event Action OnCrateSelectionRequested;
 
     private void OnEnable()
     {
         if (waveManager == null)
-        {
             waveManager = FindFirstObjectByType<WaveManager>();
-        }
 
         if (waveManager == null)
         {
@@ -46,7 +42,6 @@ public class WaveEndProcessor : MonoBehaviour
                 "WaveEndProcessor không tìm thấy WaveManager!",
                 this
             );
-
             return;
         }
 
@@ -56,9 +51,7 @@ public class WaveEndProcessor : MonoBehaviour
     private void OnDisable()
     {
         if (waveManager != null)
-        {
             waveManager.OnWaveEnded -= HandleWaveEnded;
-        }
 
         if (processingCoroutine != null)
         {
@@ -67,139 +60,114 @@ public class WaveEndProcessor : MonoBehaviour
         }
     }
 
-    // =========================================
-    // WAVE END EVENT
-    // =========================================
-
     private void HandleWaveEnded(int waveNumber)
     {
         if (processingCoroutine != null)
-        {
-            Debug.LogWarning(
-                "WaveEndProcessor đang xử lý một Wave khác!",
-                this
-            );
-
             return;
-        }
 
-        Debug.Log(
-            $"WaveEndProcessor bắt đầu xử lý Wave {waveNumber}"
-        );
-
-        processingCoroutine = StartCoroutine(
-            ProcessWaveEnd()
-        );
+        processingCoroutine = StartCoroutine(ProcessWaveEnd());
     }
-
-    // =========================================
-    // MAIN PROCESS
-    // =========================================
 
     private IEnumerator ProcessWaveEnd()
     {
-        // Đợi một frame để Unity hoàn tất Destroy Enemy.
         yield return null;
 
-        // -------------------------------------
-        // STEP 1: RESOURCE COLLECTION
-        // -------------------------------------
+        // =====================================
+        // STAGE 1: RESOURCE COLLECTION
+        // =====================================
 
         currentStage = ProcessingStage.WaitingForResourceCollection;
-
         isResourceCollectionCompleted = false;
-
-        Debug.Log("Bắt đầu thu gom tài nguyên cuối Wave!");
 
         if (OnResourceCollectionRequested != null)
         {
             OnResourceCollectionRequested.Invoke();
 
-            // Chờ Resource System báo hoàn thành.
             yield return new WaitUntil(
                 () => isResourceCollectionCompleted
             );
         }
 
-        Debug.Log("Đã hoàn thành thu gom tài nguyên!");
-
-        // -------------------------------------
-        // STEP 2: EXPERIENCE PROCESSING
-        // -------------------------------------
+        // =====================================
+        // STAGE 2: EXPERIENCE PROCESSING
+        // =====================================
 
         currentStage = ProcessingStage.WaitingForExperienceProcessing;
-
         isExperienceProcessingCompleted = false;
-
-        Debug.Log("Bắt đầu xử lý EXP và Level!");
 
         if (OnExperienceProcessingRequested != null)
         {
             OnExperienceProcessingRequested.Invoke();
 
-            // Chờ Experience System báo hoàn thành.
             yield return new WaitUntil(
                 () => isExperienceProcessingCompleted
             );
         }
 
-        Debug.Log("Đã hoàn thành xử lý EXP và Level!");
+        // =====================================
+        // STAGE 3: CRATE SELECTION
+        // =====================================
 
-        // -------------------------------------
-        // STEP 3: COMPLETE WAVE PROCESSING
-        // -------------------------------------
+        currentStage = ProcessingStage.WaitingForCrateSelection;
+        isCrateSelectionCompleted = false;
+
+        if (OnCrateSelectionRequested != null)
+        {
+            OnCrateSelectionRequested.Invoke();
+
+            yield return new WaitUntil(
+                () => isCrateSelectionCompleted
+            );
+        }
+
+        // =====================================
+        // STAGE 4: COMPLETE WAVE END
+        // =====================================
 
         currentStage = ProcessingStage.Completed;
-
         processingCoroutine = null;
 
-        Debug.Log(
-            "Toàn bộ quá trình cuối Wave đã hoàn tất!"
-        );
+        Debug.Log("Đã hoàn tất toàn bộ xử lý cuối Wave!", this);
 
         if (waveManager != null)
-        {
             waveManager.CompleteWaveEndProcessing();
-        }
     }
-
-    // =========================================
-    // RESOURCE COLLECTION CALLBACK
-    // =========================================
 
     public void CompleteResourceCollection()
     {
         if (currentStage != ProcessingStage.WaitingForResourceCollection)
         {
             Debug.LogWarning(
-                "Không thể xác nhận thu gom tài nguyên: " +
-                "Processor không ở đúng giai đoạn!",
+                "Processor không ở giai đoạn thu gom tài nguyên!",
                 this
             );
-
             return;
         }
 
         isResourceCollectionCompleted = true;
-    }
 
-    // =========================================
-    // EXPERIENCE PROCESSING CALLBACK
-    // =========================================
+        OnResourceCollectionCompleted?.Invoke();
+    }
 
     public void CompleteExperienceProcessing()
     {
         if (currentStage != ProcessingStage.WaitingForExperienceProcessing)
+            return;
+
+        isExperienceProcessingCompleted = true;
+    }
+
+    public void CompleteCrateSelection()
+    {
+        if (currentStage != ProcessingStage.WaitingForCrateSelection)
         {
             Debug.LogWarning(
-                "Không thể xác nhận xử lý EXP: " +
-                "Processor không ở đúng giai đoạn!",
+                "Processor không ở giai đoạn Crate Selection!",
                 this
             );
-
             return;
         }
 
-        isExperienceProcessingCompleted = true;
+        isCrateSelectionCompleted = true;
     }
 }

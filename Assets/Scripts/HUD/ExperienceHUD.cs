@@ -88,10 +88,7 @@ public class ExperienceHUD : MonoBehaviour
 
         if (resourceStorage == null || levelSystem == null)
         {
-            Debug.LogError(
-                "Player thiếu PlayerResourceStorage hoặc ExperienceLevelSystem!",
-                player
-            );
+
 
             UnbindPlayer();
             return;
@@ -111,7 +108,6 @@ public class ExperienceHUD : MonoBehaviour
 
         RefreshHUD();
 
-        Debug.Log("ExperienceHUD đã kết nối với Player!", this);
     }
 
     private void UnbindPlayer()

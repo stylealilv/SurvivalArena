@@ -40,7 +40,7 @@ public class CharacterData : ScriptableObject
 
     [Min(1f)]
     [Tooltip("Critical damage multiplier. 2 = 200% damage")]
-    public float baseCritDamage = 2f;
+    public float baseCritDamage = 0f;
 
     [Header("Pickup Range")]
     [Min(0f)]
