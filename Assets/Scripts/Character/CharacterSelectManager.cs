@@ -1,5 +1,5 @@
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
@@ -38,10 +38,20 @@ public class CharacterSelectionManager : MonoBehaviour
 
     public void SelectCharacter(int index)
     {
-        if (index < 0 || index >= characters.Length)
+        if (characters == null ||
+            index < 0 ||
+            index >= characters.Length)
+        {
             return;
+        }
 
         selectedCharacter = characters[index];
+
+        if (selectedCharacter == null)
+        {
+            Debug.LogError("CharacterData tại vị trí này đang bị null!");
+            return;
+        }
 
         characterName.text = selectedCharacter.characterName;
         characterDescription.text = selectedCharacter.description;
@@ -54,6 +64,9 @@ public class CharacterSelectionManager : MonoBehaviour
     {
         for (int i = 0; i < characterButtons.Length; i++)
         {
+            if (characterButtons[i] == null)
+                continue;
+
             characterButtons[i].image.color =
                 i == selectedIndex ? selectedColor : normalColor;
         }
@@ -77,5 +90,4 @@ public class CharacterSelectionManager : MonoBehaviour
 
         SceneManager.LoadScene("GamePlay");
     }
-
 }

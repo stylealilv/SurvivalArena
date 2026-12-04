@@ -12,6 +12,9 @@ public class MagicProjectile : MonoBehaviour
 
     private WeaponDamageInfo damageInfo;
 
+    private Transform targetTransform;
+    private Collider2D targetCollider;
+
     private float speed;
     private float explosionRadius;
 
@@ -27,13 +30,16 @@ public class MagicProjectile : MonoBehaviour
 
         rb.gravityScale = 0f;
         rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
     }
 
     public void Initialize(
         Vector2 attackDirection,
         WeaponDamageInfo attackDamageInfo,
         float projectileSpeed,
-        float radius
+        float radius,
+        Transform target,
+        Collider2D targetHitbox
     )
     {
         direction = attackDirection.sqrMagnitude > 0.0001f
@@ -44,11 +50,10 @@ public class MagicProjectile : MonoBehaviour
         speed = projectileSpeed;
         explosionRadius = radius;
 
-        float angle =
-            Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        targetTransform = target;
+        targetCollider = targetHitbox;
 
-        transform.rotation =
-            Quaternion.Euler(0f, 0f, angle);
+        UpdateRotation();
 
         initialized = true;
 
@@ -57,41 +62,164 @@ public class MagicProjectile : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (!initialized || exploded) return;
+        if (!initialized || exploded)
+            return;
 
-        rb.MovePosition(
-            rb.position + direction * speed * Time.fixedDeltaTime
+        UpdateTargetDirection();
+
+        float distance = speed * Time.fixedDeltaTime;
+
+        // Kiểm tra va chạm trên toàn bộ quãng đường sắp di chuyển.
+        if (CheckEnemyAlongPath(distance))
+            return;
+
+        Vector2 nextPosition =
+            rb.position + direction * distance;
+
+        rb.MovePosition(nextPosition);
+    }
+
+    private void UpdateTargetDirection()
+    {
+        if (targetTransform == null ||
+            !targetTransform.gameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        Vector2 targetPosition;
+
+        if (targetCollider != null &&
+            targetCollider.enabled &&
+            targetCollider.gameObject.activeInHierarchy)
+        {
+            targetPosition = targetCollider.bounds.center;
+        }
+        else
+        {
+            targetPosition = targetTransform.position;
+        }
+
+        Vector2 desiredDirection =
+            targetPosition - rb.position;
+
+        if (desiredDirection.sqrMagnitude > 0.0001f)
+        {
+            direction = desiredDirection.normalized;
+            UpdateRotation();
+        }
+    }
+
+    private void UpdateRotation()
+    {
+        float angle =
+            Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+
+        transform.rotation =
+            Quaternion.Euler(0f, 0f, angle);
+    }
+
+    private bool CheckEnemyAlongPath(float distance)
+    {
+        // Kiểm tra Enemy đang chồng lên vị trí hiện tại.
+        Collider2D[] overlappingEnemies =
+            Physics2D.OverlapCircleAll(
+                rb.position,
+                GetCastRadius()
+            );
+
+        foreach (Collider2D hit in overlappingEnemies)
+        {
+            EnemyHealth enemy = GetEnemyHealth(hit);
+
+            if (enemy != null)
+            {
+                Explode();
+                return true;
+            }
+        }
+
+        // Quét va chạm trên đoạn đường sắp di chuyển.
+        RaycastHit2D[] hits = Physics2D.CircleCastAll(
+            rb.position,
+            GetCastRadius(),
+            direction,
+            distance
         );
+
+        foreach (RaycastHit2D hit in hits)
+        {
+            if (hit.collider == null)
+                continue;
+
+            EnemyHealth enemy = GetEnemyHealth(hit.collider);
+
+            if (enemy == null)
+                continue;
+
+            // Đưa projectile đến vị trí va chạm.
+            rb.position = hit.centroid;
+
+            Explode();
+            return true;
+        }
+
+        return false;
+    }
+
+    private float GetCastRadius()
+    {
+        return Mathf.Max(
+            col.bounds.extents.x,
+            col.bounds.extents.y
+        );
+    }
+
+    private EnemyHealth GetEnemyHealth(Collider2D hit)
+    {
+        if (hit == null)
+            return null;
+
+        EnemyHealth enemy =
+            hit.GetComponentInParent<EnemyHealth>();
+
+        if (enemy == null)
+        {
+            enemy = hit.GetComponentInChildren<EnemyHealth>();
+        }
+
+        if (enemy == null ||
+            !enemy.gameObject.activeInHierarchy)
+        {
+            return null;
+        }
+
+        return enemy;
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (!initialized || exploded) return;
+        if (!initialized || exploded)
+            return;
 
-        EnemyHealth enemy =
-            collision.GetComponentInParent<EnemyHealth>();
+        EnemyHealth enemy = GetEnemyHealth(collision);
 
         if (enemy == null)
-            enemy = collision.GetComponentInChildren<EnemyHealth>();
-
-        if (enemy == null) return;
+            return;
 
         Explode();
     }
 
     private void Explode()
     {
-        if (exploded) return;
+        if (exploded)
+            return;
 
         exploded = true;
 
-        // Dừng viên đạn tại vị trí va chạm.
-        rb.linearVelocity = Vector2.zero;
         rb.simulated = false;
-
         col.enabled = false;
 
-        // Tìm tất cả Enemy trong vùng nổ.
         Collider2D[] enemies = Physics2D.OverlapCircleAll(
             transform.position,
             explosionRadius
@@ -99,18 +227,14 @@ public class MagicProjectile : MonoBehaviour
 
         foreach (Collider2D hit in enemies)
         {
-            if (hit == null) continue;
-
-            EnemyHealth enemy =
-                hit.GetComponentInParent<EnemyHealth>();
-
-            if (enemy == null)
-                enemy = hit.GetComponentInChildren<EnemyHealth>();
-
-            if (enemy == null || !enemy.gameObject.activeInHierarchy)
+            if (hit == null)
                 continue;
 
-            // Mỗi Enemy tự kiểm tra Critical riêng.
+            EnemyHealth enemy = GetEnemyHealth(hit);
+
+            if (enemy == null)
+                continue;
+
             bool isCritical;
 
             float finalDamage = damageInfo.RollDamage(

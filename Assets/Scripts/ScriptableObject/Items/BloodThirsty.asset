@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BloodThirsty
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: BloodThirsty
-  icon: {fileID: -6053346415520559317, guid: db79a6d8cad07e642b4637e9e45e75ca, type: 3}
+  icon: {fileID: -8405789750969526343, guid: 1a50c605cc5fa7e43951bd6e93909a2f, type: 3}
   tier: 0
   buyPrice: 15
   sellPrice: 8

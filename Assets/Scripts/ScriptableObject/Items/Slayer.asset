@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
   m_Name: Slayer
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: 
-  icon: {fileID: -5036336525421392911, guid: f68489f0946399348ad8947bf90e80f3, type: 3}
+  itemName: Kraken Slayer
+  icon: {fileID: 1979842773983987420, guid: 0dad429f9da0ed341ad1fd3cef414b09, type: 3}
   tier: 0
   buyPrice: 22
   sellPrice: 11

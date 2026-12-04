@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -30,18 +29,23 @@ public class MainMenuController : MonoBehaviour
             mainMenuPanel.SetActive(true);
     }
 
-    // START: Chuyển sang Character Selection.
     public void StartNewGame()
     {
         GameSaveSystem.ClearProgress();
 
-        // Game mới sẽ bắt đầu từ Wave 1.
+        if (GameSession.Instance == null)
+        {
+            Debug.LogError("GameSession chưa được khởi tạo!");
+            return;
+        }
+
+        GameSession.Instance.ClearSelectedCharacter();
+
         GameSaveSystem.SetPendingWave(1);
 
         LoadScene(characterSelectionSceneName);
     }
 
-    // RESUME: Chuyển thẳng vào GamePlay tại Wave đã lưu.
     public void ResumeGame()
     {
         if (!GameSaveSystem.HasSavedProgress)
@@ -51,11 +55,29 @@ public class MainMenuController : MonoBehaviour
             return;
         }
 
+        if (GameSession.Instance == null)
+        {
+            Debug.LogError("GameSession không tồn tại!");
+            return;
+        }
+
+        if (GameSession.Instance.SelectedCharacter == null)
+        {
+            Debug.LogError(
+                "Không khôi phục được nhân vật đã lưu. Không thể Resume!"
+            );
+            return;
+        }
+
         int savedWave = GameSaveSystem.SavedWave;
 
         GameSaveSystem.SetPendingWave(savedWave);
 
-        Debug.Log($"Resume từ Wave {savedWave}");
+        Debug.Log(
+            "Resume từ Wave " + savedWave +
+            " với nhân vật " +
+            GameSession.Instance.SelectedCharacter.characterName
+        );
 
         LoadScene(gameplaySceneName);
     }
@@ -91,6 +113,8 @@ public class MainMenuController : MonoBehaviour
             Debug.LogError("Tên Scene chưa được thiết lập!");
             return;
         }
+
+        Time.timeScale = 1f;
 
         SceneManager.LoadScene(sceneName);
     }

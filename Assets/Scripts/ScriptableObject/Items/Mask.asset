@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Mask
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Mask
-  icon: {fileID: -7858189527338284245, guid: f7300b6a078dba645bd6c99aab27b189, type: 3}
+  icon: {fileID: -1500434286138515679, guid: cc3def83602c276479c5c178a6612949, type: 3}
   tier: 1
   buyPrice: 15
   sellPrice: 8

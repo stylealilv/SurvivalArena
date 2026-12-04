@@ -15,7 +15,8 @@ public class MagicBookWeapon : WeaponBase
     {
         EnemyHealth target = FindNearestEnemy();
 
-        if (target == null) return;
+        if (target == null)
+            return;
 
         if (projectilePrefab == null)
         {
@@ -52,7 +53,9 @@ public class MagicBookWeapon : WeaponBase
                 direction,
                 CreateDamageInfo(),
                 projectileSpeed,
-                explosionRadius
+                explosionRadius,
+                target.transform,
+                targetCollider
             );
         }
         else
@@ -78,14 +81,17 @@ public class MagicBookWeapon : WeaponBase
 
         foreach (Collider2D col in colliders)
         {
-            if (col == null) continue;
+            if (col == null)
+                continue;
 
-            EnemyHealth enemy = col.GetComponentInParent<EnemyHealth>();
+            EnemyHealth enemy =
+                col.GetComponentInParent<EnemyHealth>();
 
             if (enemy == null)
                 enemy = col.GetComponentInChildren<EnemyHealth>();
 
-            if (enemy == null || !enemy.gameObject.activeInHierarchy)
+            if (enemy == null ||
+                !enemy.gameObject.activeInHierarchy)
                 continue;
 
             float distance = Vector2.Distance(

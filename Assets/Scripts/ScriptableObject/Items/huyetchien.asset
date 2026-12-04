@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
+  m_Name: huyetchien
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemName: "Huy\u1EBFt Chi\u1EBFn"
+  icon: {fileID: 1920356311594631471, guid: e51ba9ea04fbaee41b16285f3f342cb8, type: 3}
+  tier: 2
+  buyPrice: 14
+  sellPrice: 7
+  statBonuses:
+  - statType: 6
+    modifierType: 1
+    value: 0.12

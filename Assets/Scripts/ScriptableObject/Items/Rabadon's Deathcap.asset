@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Rabadon's Deathcap
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: 'Rabadon''s Deathcap '
-  icon: {fileID: 5824893413176989568, guid: 0a577896c3ae15141b78d26353a603e8, type: 3}
+  icon: {fileID: 4151688609417619085, guid: 01cc07b0a1347e84da5bcdb257d30557, type: 3}
   tier: 0
   buyPrice: 15
   sellPrice: 8
