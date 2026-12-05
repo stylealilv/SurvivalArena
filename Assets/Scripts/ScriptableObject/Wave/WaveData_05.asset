@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58bd059fa6e5bd74a8c026e8715cc32d, type: 3}
+  m_Name: WaveData_05
+  m_EditorClassIdentifier: Assembly-CSharp::WaveData
+  waveDuration: 45
+  spawnInterval: 1.5
+  spawnEntries:
+  - enemyPrefab: {fileID: 3992630107493626735, guid: 6ad488aeef91ff44b892d7580fd43bfb, type: 3}
+    enemyData: {fileID: 11400000, guid: 77add1228b3d5804b896bf84215fbcb0, type: 2}
+    spawnWeight: 30
+    maxSpawnCount: 25
+  - enemyPrefab: {fileID: 4619938463157928410, guid: e399e3dae81a49f40bc0b3df7c5f72ab, type: 3}
+    enemyData: {fileID: 11400000, guid: a4799cab01312fe40ba2bd21894e57e5, type: 2}
+    spawnWeight: 30
+    maxSpawnCount: 45
+  - enemyPrefab: {fileID: 3388157232980563047, guid: fce4e28eb190de24d9bb21ce264ac311, type: 3}
+    enemyData: {fileID: 11400000, guid: fdbbfabdf9301f5429f08cf186fcf138, type: 2}
+    spawnWeight: 25
+    maxSpawnCount: 30
+  - enemyPrefab: {fileID: 4303015080168270013, guid: 3db9f789447999e4191fd8f07c6c5d72, type: 3}
+    enemyData: {fileID: 11400000, guid: bdac4dd6ec8c00b4186aaf5c31b7d47b, type: 2}
+    spawnWeight: 15
+    maxSpawnCount: 13

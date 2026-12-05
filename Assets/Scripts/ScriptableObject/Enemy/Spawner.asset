@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: 
   enemySprite: {fileID: 2956541825629854486, guid: 9a03f4d5b5eb9084a924aaac89035a23, type: 3}
-  maxHP: 100
-  moveSpeed: 1
-  damageToPlayer: 8
-  expReward: 0
-  goldReward: 0
-  crateDropChance: 5
+  maxHP: 300
+  moveSpeed: 3
+  damageToPlayer: 17
+  expReward: 3
+  goldReward: 5
+  crateDropChance: 20

@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: ArcherData
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Archer
-  description: Hunter
+  description: "Archer\nStats ban \u0111\u1EA7u:\nMaxHP: 105\nDamage: 10\nCrit Chance: 12%\nCrit Damage: 100%\nMove Speed: 5.5"
   characterIcon: {fileID: 5731584507761909605, guid: 3e7da687b0f4d9e4dad53b4995cb9469, type: 3}
   characterSprite: {fileID: 5907920678353447086, guid: 10f3cacccb0c4c547be76836eba20664, type: 3}
   classType: 2
-  maxHP: 100
-  moveSpeed: 6
+  maxHP: 105
+  moveSpeed: 5.5
   baseDamage: 10
-  baseCritChance: 0.05
+  baseCritChance: 0.12
   baseCritDamage: 1
   basePickupRange: 0
   classGrowthData: {fileID: 11400000, guid: ebf9396d8347f3d44ac298da7bc3ce24, type: 2}

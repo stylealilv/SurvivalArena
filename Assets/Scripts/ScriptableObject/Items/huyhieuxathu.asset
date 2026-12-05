@@ -14,7 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: "Huy Hi\u1EC7u X\u1EA1 Th\u1EE7"
   icon: {fileID: -6024050082632593659, guid: 0fbd5f68c83369e44b530cc8bd5c374a, type: 3}
-  tier: 0
-  buyPrice: 0
-  sellPrice: 0
-  statBonuses: []
+  tier: 3
+  buyPrice: 17
+  sellPrice: 8
+  statBonuses:
+  - statType: 9
+    modifierType: 0
+    value: 0.3
+  - statType: 8
+    modifierType: 0
+    value: 0.04

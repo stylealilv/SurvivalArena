@@ -10,6 +10,9 @@ public class CharacterHealth : MonoBehaviour
     private float maxHP;
     private bool isInvulnerable = false;
 
+    // Camera Shake
+    private PlayerCameraShake cameraShake;
+
     // Survival Stats
     private float hpRegeneration;
     private float armor;
@@ -17,12 +20,25 @@ public class CharacterHealth : MonoBehaviour
 
     // Timer hồi máu
     private float regenerationTimer;
-    private const float RegenerationInterval = 0.1f;
+    private const float RegenerationInterval = 1f;
 
     public float MaxHP => maxHP;
     public float CurrentHP => currentHp;
 
     public event Action<float, float> OnHealthChanged;
+
+    private void Awake()
+    {
+        cameraShake = GetComponent<PlayerCameraShake>();
+
+        if (cameraShake == null)
+        {
+            Debug.LogWarning(
+                "CharacterHealth: Không tìm thấy PlayerCameraShake!",
+                this
+            );
+        }
+    }
 
     // Khởi tạo Max HP lần đầu
     public void SetMaxHP(float newMaxHP)
@@ -123,7 +139,18 @@ public class CharacterHealth : MonoBehaviour
 
         NotifyHealthChanged();
 
-        // Bước 4: Bắt đầu bất tử tạm thời
+        Debug.Log("Player đã nhận sát thương!");
+
+        if (cameraShake == null)
+        {
+            Debug.LogError("Không tìm thấy PlayerCameraShake!");
+        }
+        else
+        {
+            Debug.Log("Đã gọi ShakeOnDamage!");
+            cameraShake.ShakeOnDamage();
+        }
+
         StartCoroutine(Invulnerable());
     }
 
