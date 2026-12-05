@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 
@@ -9,6 +8,7 @@ public class CharacterHealth : MonoBehaviour
 
     private float maxHP;
     private bool isInvulnerable = false;
+    private bool isDead = false;
 
     // Camera Shake
     private PlayerCameraShake cameraShake;
@@ -20,12 +20,14 @@ public class CharacterHealth : MonoBehaviour
 
     // Timer hồi máu
     private float regenerationTimer;
-    private const float RegenerationInterval = 1f;
+    private const float RegenerationInterval = 0.1f;
 
     public float MaxHP => maxHP;
     public float CurrentHP => currentHp;
+    public bool IsDead => isDead;
 
     public event Action<float, float> OnHealthChanged;
+    public event Action OnDied;
 
     private void Awake()
     {
@@ -45,6 +47,7 @@ public class CharacterHealth : MonoBehaviour
     {
         maxHP = Mathf.Max(1f, newMaxHP);
         currentHp = maxHP;
+        isDead = false;
 
         NotifyHealthChanged();
     }
@@ -73,6 +76,9 @@ public class CharacterHealth : MonoBehaviour
 
     private void Update()
     {
+        if (isDead)
+            return;
+
         HandleHPRegeneration();
     }
 
@@ -113,7 +119,7 @@ public class CharacterHealth : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
-        if (isInvulnerable)
+        if (isDead || isInvulnerable)
             return;
 
         if (damage <= 0f)
@@ -123,7 +129,6 @@ public class CharacterHealth : MonoBehaviour
         if (TryDodge())
         {
             Debug.Log("Player đã né được đòn tấn công!");
-
             return;
         }
 
@@ -151,7 +156,25 @@ public class CharacterHealth : MonoBehaviour
             cameraShake.ShakeOnDamage();
         }
 
+        // Bước 4: Kiểm tra chết
+        if (currentHp <= 0f)
+        {
+            Die();
+            return;
+        }
+
         StartCoroutine(Invulnerable());
+    }
+
+    private void Die()
+    {
+        if (isDead)
+            return;
+
+        isDead = true;
+        Debug.Log("Player đã chết!");
+
+        OnDied?.Invoke();
     }
 
     // Kiểm tra xác suất né
