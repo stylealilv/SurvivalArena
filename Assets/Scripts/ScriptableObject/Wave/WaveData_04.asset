@@ -13,17 +13,23 @@ MonoBehaviour:
   m_Name: WaveData_04
   m_EditorClassIdentifier: Assembly-CSharp::WaveData
   waveDuration: 40
-  spawnInterval: 1.5
   spawnEntries:
   - enemyPrefab: {fileID: 3992630107493626735, guid: 6ad488aeef91ff44b892d7580fd43bfb, type: 3}
     enemyData: {fileID: 11400000, guid: 77add1228b3d5804b896bf84215fbcb0, type: 2}
-    spawnWeight: 40
-    maxSpawnCount: 20
+    spawnInterval: 1.2
+    initialDelay: 0
+    maxSpawnCount: 75
   - enemyPrefab: {fileID: 4619938463157928410, guid: e399e3dae81a49f40bc0b3df7c5f72ab, type: 3}
     enemyData: {fileID: 11400000, guid: a4799cab01312fe40ba2bd21894e57e5, type: 2}
-    spawnWeight: 35
-    maxSpawnCount: 18
+    spawnInterval: 1.2
+    initialDelay: 0
+    maxSpawnCount: 30
   - enemyPrefab: {fileID: 3388157232980563047, guid: fce4e28eb190de24d9bb21ce264ac311, type: 3}
     enemyData: {fileID: 11400000, guid: fdbbfabdf9301f5429f08cf186fcf138, type: 2}
-    spawnWeight: 25
-    maxSpawnCount: 12
+    spawnInterval: 1.2
+    initialDelay: 2
+    maxSpawnCount: 25
+  hasBoss: 0
+  bossEnemyPrefab: {fileID: 0}
+  bossEnemyData: {fileID: 0}
+  bossSpawnDelay: 10

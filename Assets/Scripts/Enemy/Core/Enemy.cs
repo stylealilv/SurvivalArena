@@ -1,5 +1,4 @@
-﻿
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -58,7 +57,7 @@ public class Enemy : MonoBehaviour
         }
     }
 
-    public void Initialize(EnemyData data)
+    public void Initialize(EnemyData data, float hpMultiplier = 1f)
     {
         if (data == null)
         {
@@ -68,7 +67,7 @@ public class Enemy : MonoBehaviour
 
         enemyData = data;
 
-        enemyHealth.Initialize(enemyData);
+        enemyHealth.Initialize(enemyData, hpMultiplier);
 
         if (behavior == null)
         {

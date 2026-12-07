@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: MageData
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Mage
-  description: "Mage\nStats ban \u0111\u1EA7u:\nMaxHP: 90\nDamage: 10\nCrit Chance: 8%\nCrit Damage: 100%\nMove Speed: 5.2"
+  description: "K\u1EF9 n\u0103ng \u0111\u1EB7c bi\u1EC7t: Cast Spell s\u1EBD t\u1EA1o ra v\u1EE5 n\u1ED5 xung quanh ngay khi ch\u1EA1m \u0111\u1ECBch\nStats ban \u0111\u1EA7u:\nMaxHP: 90\nDamage: 10\nCrit Chance: 8%\nCrit Damage: 100%\nMove Speed: 5.2"
   characterIcon: {fileID: 2971653748508199937, guid: ae7de26ef1e9b284da81888a44f9fb25, type: 3}
   characterSprite: {fileID: 6348790710242686107, guid: 10f3cacccb0c4c547be76836eba20664, type: 3}
   classType: 0

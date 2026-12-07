@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: BabyAlien
   enemySprite: {fileID: 4387742207518956170, guid: affcc8ba423025744b84d617c875e114, type: 3}
+  isBoss: 0
   maxHP: 60
   moveSpeed: 2
   damageToPlayer: 6
   expReward: 3
   goldReward: 3
-  crateDropChance: 10
+  crateDropChance: 100

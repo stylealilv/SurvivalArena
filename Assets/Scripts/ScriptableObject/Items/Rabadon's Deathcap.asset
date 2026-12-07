@@ -18,12 +18,6 @@ MonoBehaviour:
   buyPrice: 15
   sellPrice: 8
   statBonuses:
-  - statType: 0
-    modifierType: 0
-    value: 10
   - statType: 1
     modifierType: 0
-    value: 2
-  - statType: 7
-    modifierType: 0
-    value: 0.05
+    value: 0.2

@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Mask
   icon: {fileID: -1500434286138515679, guid: cc3def83602c276479c5c178a6612949, type: 3}
-  tier: 1
+  tier: 3
   buyPrice: 15
   sellPrice: 8
   statBonuses:
   - statType: 6
     modifierType: 0
-    value: 32
+    value: 12
   - statType: 8
     modifierType: 0
-    value: 0.25
+    value: 0.15
   - statType: 7
     modifierType: 0
     value: 0.05

@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
@@ -8,6 +7,8 @@ public class CrateSelectionController : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private WaveEndProcessor waveEndProcessor;
+    [SerializeField] private WaveManager waveManager;
+    [SerializeField] private ItemRewardGenerator itemRewardGenerator;
 
     [Header("Player References")]
     [SerializeField] private PlayerResourceStorage resourceStorage;
@@ -29,7 +30,7 @@ public class CrateSelectionController : MonoBehaviour
     [SerializeField] private Button sellButton;
     [SerializeField] private TMP_Text sellButtonText;
 
-    [Header("Item Pool")]
+    [Header("Fallback Item Pool (Dự phòng nếu chưa gán ItemRewardGenerator)")]
     [SerializeField] private ItemData[] availableItems;
 
     private ItemData currentItem;
@@ -50,33 +51,33 @@ public class CrateSelectionController : MonoBehaviour
     private void OnEnable()
     {
         if (waveEndProcessor == null)
-        {
-            waveEndProcessor =
-                FindFirstObjectByType<WaveEndProcessor>();
-        }
+            waveEndProcessor = FindFirstObjectByType<WaveEndProcessor>();
+
+        if (waveManager == null)
+            waveManager = FindFirstObjectByType<WaveManager>();
+
+        if (itemRewardGenerator == null)
+            itemRewardGenerator = FindFirstObjectByType<ItemRewardGenerator>(FindObjectsInactive.Include);
 
         if (waveEndProcessor != null)
         {
-            waveEndProcessor.OnCrateSelectionRequested +=
-                HandleCrateSelectionRequested;
+            waveEndProcessor.OnCrateSelectionRequested -= HandleCrateSelectionRequested;
+            waveEndProcessor.OnCrateSelectionRequested += HandleCrateSelectionRequested;
         }
         else
         {
-            Debug.LogError(
-                "Không tìm thấy WaveEndProcessor!",
-                this
-            );
+            Debug.LogError("Không tìm thấy WaveEndProcessor!", this);
         }
     }
 
     private void OnDisable()
     {
         if (waveEndProcessor != null)
-        {
-            waveEndProcessor.OnCrateSelectionRequested -=
-                HandleCrateSelectionRequested;
-        }
+            waveEndProcessor.OnCrateSelectionRequested -= HandleCrateSelectionRequested;
+    }
 
+    private void OnDestroy()
+    {
         if (takeButton != null)
             takeButton.onClick.RemoveListener(HandleTakeClicked);
 
@@ -90,45 +91,20 @@ public class CrateSelectionController : MonoBehaviour
 
     private void FindPlayerReferences()
     {
-        GameObject playerObject =
-            GameObject.FindGameObjectWithTag("Player");
-
-        if (playerObject == null)
+        PlayerItemInventory inv = FindFirstObjectByType<PlayerItemInventory>();
+        if (inv != null)
         {
-            Debug.LogError(
-                "Không tìm thấy GameObject có Tag Player!",
-                this
-            );
+            itemInventory = inv;
+            resourceStorage = inv.GetComponent<PlayerResourceStorage>();
             return;
         }
 
-        resourceStorage =
-            playerObject.GetComponent<PlayerResourceStorage>();
-
-        itemInventory =
-            playerObject.GetComponent<PlayerItemInventory>();
-
-        if (resourceStorage == null)
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
         {
-            Debug.LogError(
-                "Player không có PlayerResourceStorage!",
-                playerObject
-            );
+            resourceStorage = playerObject.GetComponent<PlayerResourceStorage>();
+            itemInventory = playerObject.GetComponent<PlayerItemInventory>();
         }
-
-        if (itemInventory == null)
-        {
-            Debug.LogError(
-                "Player không có PlayerItemInventory!",
-                playerObject
-            );
-        }
-
-        Debug.Log(
-            $"[CRATE DEBUG] Player: {playerObject.name} | " +
-            $"Crates: {resourceStorage?.CurrentCrates}",
-            this
-        );
     }
 
     // =========================================
@@ -137,23 +113,10 @@ public class CrateSelectionController : MonoBehaviour
 
     private void HandleCrateSelectionRequested()
     {
-        Debug.Log("Bắt đầu Crate Selection!", this);
-
         FindPlayerReferences();
 
         if (resourceStorage == null)
         {
-            FinishCrateSelection();
-            return;
-        }
-
-        if (availableItems == null || availableItems.Length == 0)
-        {
-            Debug.LogError(
-                "Danh sách Available Items đang trống!",
-                this
-            );
-
             FinishCrateSelection();
             return;
         }
@@ -167,33 +130,21 @@ public class CrateSelectionController : MonoBehaviour
 
     private void OpenNextCrate()
     {
-        if (resourceStorage == null)
+        if (resourceStorage == null || resourceStorage.CurrentCrates <= 0)
         {
             FinishCrateSelection();
             return;
         }
 
-        if (resourceStorage.CurrentCrates <= 0)
-        {
-            FinishCrateSelection();
-            return;
-        }
-
-        // Chọn Item trước khi trừ Crate.
         currentItem = GetRandomItem();
 
         if (currentItem == null)
         {
-            Debug.LogError(
-                "Không có Item hợp lệ trong Available Items!",
-                this
-            );
-
+            Debug.LogError("Không có Item hợp lệ để mở Crate!", this);
             FinishCrateSelection();
             return;
         }
 
-        // Chỉ trừ Crate sau khi tìm được Item.
         if (!resourceStorage.SpendCrate())
         {
             FinishCrateSelection();
@@ -203,24 +154,36 @@ public class CrateSelectionController : MonoBehaviour
         isWaitingForChoice = true;
 
         UpdateCrateUI();
-
         crateSelectionPanel.SetActive(true);
-
         SetButtonsInteractable(true);
 
-        Debug.Log(
-            $"Đang mở Crate. Item nhận được: {currentItem.ItemName}",
-            this
-        );
+        Debug.Log($"Mở Crate (Wave {GetCurrentWave()}): {currentItem.ItemName} [{currentItem.Tier}]", this);
+    }
+
+    private int GetCurrentWave()
+    {
+        if (waveManager == null)
+            waveManager = FindFirstObjectByType<WaveManager>();
+
+        return waveManager != null ? Mathf.Max(1, waveManager.CurrentWaveNumber) : 1;
     }
 
     private ItemData GetRandomItem()
     {
+        if (itemRewardGenerator == null)
+            itemRewardGenerator = FindFirstObjectByType<ItemRewardGenerator>(FindObjectsInactive.Include);
+
+        if (itemRewardGenerator != null)
+        {
+            ItemData generated = itemRewardGenerator.GenerateRandomItem(GetCurrentWave());
+            if (generated != null)
+                return generated;
+        }
+
         if (availableItems == null || availableItems.Length == 0)
             return null;
 
         List<ItemData> validItems = new List<ItemData>();
-
         foreach (ItemData item in availableItems)
         {
             if (item != null)
@@ -230,9 +193,7 @@ public class CrateSelectionController : MonoBehaviour
         if (validItems.Count == 0)
             return null;
 
-        int randomIndex = Random.Range(0, validItems.Count);
-
-        return validItems[randomIndex];
+        return validItems[Random.Range(0, validItems.Count)];
     }
 
     // =========================================
@@ -248,11 +209,7 @@ public class CrateSelectionController : MonoBehaviour
             titleText.text = "CRATE REWARD";
 
         if (crateCountText != null)
-        {
-            crateCountText.text =
-                "Crates remaining: " +
-                resourceStorage.CurrentCrates;
-        }
+            crateCountText.text = "Crates remaining: " + resourceStorage.CurrentCrates;
 
         if (itemIcon != null)
         {
@@ -267,89 +224,42 @@ public class CrateSelectionController : MonoBehaviour
             itemTierText.text = currentItem.Tier.ToString();
 
         if (itemDescriptionText != null)
-        {
-            itemDescriptionText.text =
-                currentItem.GetFormattedDescription();
-        }
+            itemDescriptionText.text = currentItem.GetFormattedDescription();
 
-        // Hiển thị giá bán trên nút Sell.
         if (sellButtonText != null)
-        {
-            sellButtonText.text =
-                $"SELL {currentItem.SellPrice}";
-        }
+            sellButtonText.text = $"SELL {currentItem.SellPrice}";
     }
 
     // =========================================
-    // TAKE ITEM
+    // TAKE & SELL
     // =========================================
 
     private void HandleTakeClicked()
     {
-        if (!isWaitingForChoice || currentItem == null)
+        if (!isWaitingForChoice || currentItem == null || itemInventory == null)
             return;
-
-        if (itemInventory == null)
-        {
-            Debug.LogError(
-                "Player không có PlayerItemInventory!",
-                this
-            );
-            return;
-        }
 
         SetButtonsInteractable(false);
 
-        bool success = itemInventory.AddItem(currentItem);
-
-        if (!success)
+        if (!itemInventory.AddItem(currentItem))
         {
-            Debug.LogError(
-                "Không thể thêm Item vào Inventory!",
-                this
-            );
-
             SetButtonsInteractable(true);
             return;
         }
 
-        Debug.Log(
-            $"Đã nhận Item: {currentItem.ItemName}",
-            this
-        );
-
         CompleteCurrentCrate();
     }
 
-    // =========================================
-    // SELL ITEM
-    // =========================================
-
     private void HandleSellClicked()
     {
-        if (!isWaitingForChoice || currentItem == null)
-            return;
-
-        if (resourceStorage == null)
+        if (!isWaitingForChoice || currentItem == null || resourceStorage == null)
             return;
 
         SetButtonsInteractable(false);
 
-        int sellPrice = currentItem.SellPrice;
-
-        resourceStorage.AddGold(sellPrice);
-
-        Debug.Log(
-            $"Đã bán {currentItem.ItemName}, nhận {sellPrice} Gold.",
-            this
-        );
-
+        resourceStorage.AddGold(currentItem.SellPrice);
         CompleteCurrentCrate();
     }
-
-    // =========================================
-    // COMPLETE CURRENT CRATE
-    // =========================================
 
     private void CompleteCurrentCrate()
     {
@@ -371,10 +281,6 @@ public class CrateSelectionController : MonoBehaviour
             sellButton.interactable = interactable;
     }
 
-    // =========================================
-    // FINISH CRATE SELECTION
-    // =========================================
-
     private void FinishCrateSelection()
     {
         isWaitingForChoice = false;
@@ -383,14 +289,7 @@ public class CrateSelectionController : MonoBehaviour
         if (crateSelectionPanel != null)
             crateSelectionPanel.SetActive(false);
 
-        Debug.Log(
-            "Đã xử lý xong toàn bộ Crate!",
-            this
-        );
-
         if (waveEndProcessor != null)
-        {
             waveEndProcessor.CompleteCrateSelection();
-        }
     }
 }

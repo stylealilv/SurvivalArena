@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 
@@ -19,7 +18,6 @@ public class EnemyHealth : MonoBehaviour
     public float MaxHP => maxHP;
     public bool IsDead => isDead;
 
-    // Thông báo cho hệ thống khác khi Enemy chết.
     public event Action<EnemyHealth> Died;
 
     private void Awake()
@@ -30,7 +28,7 @@ public class EnemyHealth : MonoBehaviour
         }
     }
 
-    public void Initialize(EnemyData data)
+    public void Initialize(EnemyData data, float hpMultiplier = 1f)
     {
         if (data == null)
         {
@@ -38,7 +36,8 @@ public class EnemyHealth : MonoBehaviour
             return;
         }
 
-        maxHP = Mathf.Max(1f, data.maxHP);
+        float safeMultiplier = Mathf.Max(0.1f, hpMultiplier);
+        maxHP = Mathf.Max(1f, data.maxHP * safeMultiplier);
         currentHP = maxHP;
 
         isInitialized = true;
@@ -59,10 +58,7 @@ public class EnemyHealth : MonoBehaviour
         currentHP -= damage;
         currentHP = Mathf.Max(0f, currentHP);
 
-        Debug.Log(
-            "Enemy HP: " + currentHP + " / " + maxHP,
-            this
-        );
+        Debug.Log("Enemy HP: " + currentHP + " / " + maxHP, this);
 
         StartCoroutine(BlinkRed());
 
@@ -74,6 +70,8 @@ public class EnemyHealth : MonoBehaviour
 
     public IEnumerator BlinkRed()
     {
+        if (spriteRenderer == null) yield break;
+
         spriteRenderer.color = Color.silver;
         yield return new WaitForSeconds(0.1f);
         spriteRenderer.color = Color.white;
@@ -87,10 +85,7 @@ public class EnemyHealth : MonoBehaviour
         currentHP += amount;
         currentHP = Mathf.Min(currentHP, maxHP);
 
-        Debug.Log(
-            "Enemy được hồi máu: " + currentHP + " / " + maxHP,
-            this
-        );
+        Debug.Log("Enemy được hồi máu: " + currentHP + " / " + maxHP, this);
     }
 
     private void Die()
@@ -98,8 +93,6 @@ public class EnemyHealth : MonoBehaviour
         if (isDead) return;
 
         isDead = true;
-
-        // Thông báo cho WaveManager hoặc hệ thống liên quan.
         Died?.Invoke(this);
 
         Destroy(gameObject);

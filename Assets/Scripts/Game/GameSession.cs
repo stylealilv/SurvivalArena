@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿
+using UnityEngine;
 
 public class GameSession : MonoBehaviour
 {
@@ -11,7 +12,9 @@ public class GameSession : MonoBehaviour
 
     public CharacterData SelectedCharacter { get; private set; }
 
-    // Đảm bảo Instance được reset khi bắt đầu Play Mode mới.
+    // Chỉ dùng để xác định có cần hiện Tutorial khi vào Gameplay.
+    private bool tutorialPending;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance()
     {
@@ -43,7 +46,6 @@ public class GameSession : MonoBehaviour
 
         SelectedCharacter = character;
 
-        // Lưu tên nhân vật để khôi phục sau khi khởi động lại game.
         PlayerPrefs.SetString(
             SAVED_CHARACTER_KEY,
             character.characterName
@@ -101,6 +103,21 @@ public class GameSession : MonoBehaviour
         PlayerPrefs.Save();
 
         Debug.Log("Đã xóa nhân vật được lưu.");
+    }
+
+    // Đánh dấu có cần hiện Tutorial hay không.
+    public void SetTutorialPending(bool value)
+    {
+        tutorialPending = value;
+    }
+
+    // Lấy trạng thái và tiêu thụ yêu cầu hiện Tutorial.
+    public bool ConsumeTutorialPending()
+    {
+        bool result = tutorialPending;
+        tutorialPending = false;
+
+        return result;
     }
 
     private void OnDestroy()

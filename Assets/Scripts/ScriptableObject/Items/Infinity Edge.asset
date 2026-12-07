@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Infiniti Edge
   icon: {fileID: 8303654843645123734, guid: db8e95ea8f9a0884094de435dc8337fa, type: 3}
-  tier: 0
+  tier: 3
   buyPrice: 15
   sellPrice: 8
   statBonuses:
   - statType: 6
     modifierType: 0
-    value: 32
+    value: 25
   - statType: 8
     modifierType: 0
-    value: 0.25
+    value: 0.15
   - statType: 7
     modifierType: 0
     value: 0.05

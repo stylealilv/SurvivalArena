@@ -1,5 +1,4 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -16,9 +15,14 @@ public class ShopController : MonoBehaviour
 
     [Header("Item Database")]
     [SerializeField] private ItemDatabase itemDatabase;
+    [SerializeField] private ItemRewardGenerator itemRewardGenerator;
 
     [Header("Shop Settings")]
     [SerializeField] private int shopSlotCount = 3;
+
+    [Tooltip("Tỷ lệ tăng giá đồ mỗi khi qua 1 Wave (vd: 0.15 = +15% giá mỗi Wave)")]
+    [Min(0f)]
+    [SerializeField] private float priceIncreasePerWave = 0.15f;
 
     [Header("Gold UI")]
     [SerializeField] private TMP_Text goldText;
@@ -38,47 +42,37 @@ public class ShopController : MonoBehaviour
     private PlayerResourceStorage resourceStorage;
     private PlayerItemInventory itemInventory;
 
-    private readonly List<ShopItemUI> shopSlots =
-        new List<ShopItemUI>();
-
-    private readonly List<ItemData> slotItems =
-        new List<ItemData>();
-
-    private readonly List<bool> lockedSlots =
-        new List<bool>();
+    private readonly List<ShopItemUI> shopSlots = new List<ShopItemUI>();
+    private readonly List<ItemData> slotItems = new List<ItemData>();
+    private readonly List<bool> lockedSlots = new List<bool>();
 
     private int lastDisplayedGold = -1;
-
-    // =========================================
-    // UNITY LIFECYCLE
-    // =========================================
+    private bool hasInitialized = false;
 
     private void OnEnable()
     {
-        // Tìm WaveManager nếu chưa được gán trong Inspector
         if (waveManager == null)
-            waveManager = FindObjectOfType<WaveManager>();
+            waveManager = FindFirstObjectByType<WaveManager>();
 
         if (waveManager != null)
         {
+            waveManager.OnWaveStarted -= HandleWaveStarted;
             waveManager.OnWaveStarted += HandleWaveStarted;
 
-            // Đồng bộ Wave hiện tại khi Shop được bật
-            int waveNumber = Mathf.Max(
-                1,
-                waveManager.CurrentWaveNumber
-            );
+            waveManager.OnShopStarted -= HandleShopStarted;
+            waveManager.OnShopStarted += HandleShopStarted;
 
+            int waveNumber = Mathf.Max(1, waveManager.CurrentWaveNumber);
             UpdateRollCostForWave(waveNumber);
         }
         else
         {
             UpdateRollCostForWave(1);
+        }
 
-            Debug.LogWarning(
-                "ShopController không tìm thấy WaveManager!",
-                this
-            );
+        if (hasInitialized)
+        {
+            RefreshShop();
         }
     }
 
@@ -88,11 +82,7 @@ public class ShopController : MonoBehaviour
 
         if (resourceStorage == null || itemInventory == null)
         {
-            Debug.LogError(
-                "ShopController không tìm thấy PlayerResourceStorage hoặc PlayerItemInventory!",
-                this
-            );
-
+            Debug.LogError("ShopController không tìm thấy PlayerResourceStorage hoặc PlayerItemInventory!", this);
             return;
         }
 
@@ -105,6 +95,8 @@ public class ShopController : MonoBehaviour
         RefreshShop();
         RefreshOwnedItems();
         UpdateGoldDisplay();
+
+        hasInitialized = true;
     }
 
     private void Update()
@@ -119,7 +111,10 @@ public class ShopController : MonoBehaviour
     private void OnDisable()
     {
         if (waveManager != null)
+        {
             waveManager.OnWaveStarted -= HandleWaveStarted;
+            waveManager.OnShopStarted -= HandleShopStarted;
+        }
     }
 
     private void OnDestroy()
@@ -131,91 +126,69 @@ public class ShopController : MonoBehaviour
             rollButton.onClick.RemoveListener(RollShopItems);
     }
 
-    // =========================================
-    // WAVE CONNECTION
-    // =========================================
+    // Tính giá mua thực tế của Item theo Wave hiện tại
+    public int GetAdjustedItemPrice(ItemData item)
+    {
+        if (item == null)
+            return 0;
+
+        int wave = waveManager != null ? Mathf.Max(1, waveManager.CurrentWaveNumber) : currentWave;
+        float multiplier = 1f + Mathf.Max(0, wave - 1) * priceIncreasePerWave;
+        return Mathf.Max(1, Mathf.RoundToInt(item.BuyPrice * multiplier));
+    }
 
     private void HandleWaveStarted(WaveData data, int waveNumber)
     {
         UpdateRollCostForWave(waveNumber);
     }
 
+    private void HandleShopStarted(int waveNumber)
+    {
+        UpdateRollCostForWave(waveNumber);
+        RefreshShop();
+    }
+
     private void UpdateRollCostForWave(int waveNumber)
     {
         currentWave = Mathf.Max(1, waveNumber);
-
-        currentRollCost =
-            baseRollCost +
-            (currentWave - 1) * rollCostIncreasePerWave;
-
+        currentRollCost = baseRollCost + (currentWave - 1) * rollCostIncreasePerWave;
         UpdateRollButtonText();
-
-        Debug.Log(
-            $"Wave {currentWave} | Roll Cost: {currentRollCost} Gold"
-        );
     }
-
-    // =========================================
-    // FIND PLAYER
-    // =========================================
 
     private void FindPlayerReferences()
     {
-        GameObject player =
-            GameObject.FindGameObjectWithTag("Player");
-
-        if (player == null)
+        PlayerItemInventory inv = FindFirstObjectByType<PlayerItemInventory>();
+        if (inv != null)
         {
-            Debug.LogError(
-                "Không tìm thấy GameObject có tag Player!",
-                this
-            );
-
+            itemInventory = inv;
+            resourceStorage = inv.GetComponent<PlayerResourceStorage>();
             return;
         }
 
-        resourceStorage =
-            player.GetComponent<PlayerResourceStorage>();
-
-        itemInventory =
-            player.GetComponent<PlayerItemInventory>();
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player != null)
+        {
+            resourceStorage = player.GetComponent<PlayerResourceStorage>();
+            itemInventory = player.GetComponent<PlayerItemInventory>();
+        }
     }
-
-    // =========================================
-    // CREATE SHOP SLOTS
-    // =========================================
 
     private void CreateShopSlots()
     {
         if (shopItemsContainer == null || shopItemPrefab == null)
-        {
-            Debug.LogError(
-                "Chưa gán ShopItemsContainer hoặc ShopItemPrefab!",
-                this
-            );
-
             return;
-        }
 
         if (shopSlots.Count > 0)
             return;
 
         for (int i = 0; i < shopSlotCount; i++)
         {
-            ShopItemUI slot = Instantiate(
-                shopItemPrefab,
-                shopItemsContainer
-            );
-
+            ShopItemUI slot = Instantiate(shopItemPrefab, shopItemsContainer);
             shopSlots.Add(slot);
             slotItems.Add(null);
             lockedSlots.Add(false);
         }
     }
-
-    // =========================================
-    // REFRESH SHOP
-    // =========================================
 
     public void RefreshShop()
     {
@@ -224,12 +197,14 @@ public class ShopController : MonoBehaviour
 
         for (int i = 0; i < shopSlots.Count; i++)
         {
-            // Giữ nguyên Item nếu Slot đang bị khóa
+            // Nếu ô đang bị khóa: giữ nguyên Item nhưng vẫn cập nhật lại giá theo Wave mới
             if (lockedSlots[i] && slotItems[i] != null)
+            {
+                InitializeShopSlot(i);
                 continue;
+            }
 
             ItemData newItem = GetRandomItem();
-
             slotItems[i] = newItem;
             lockedSlots[i] = false;
 
@@ -237,25 +212,23 @@ public class ShopController : MonoBehaviour
         }
     }
 
-    // =========================================
-    // GET RANDOM ITEM FROM DATABASE
-    // =========================================
-
     private ItemData GetRandomItem()
     {
-        if (itemDatabase == null)
-        {
-            Debug.LogWarning(
-                "Chưa gán ItemDatabase!",
-                this
-            );
+        if (itemRewardGenerator == null)
+            itemRewardGenerator = FindFirstObjectByType<ItemRewardGenerator>(FindObjectsInactive.Include);
 
-            return null;
+        if (itemRewardGenerator != null)
+        {
+            int waveNumber = waveManager != null ? Mathf.Max(1, waveManager.CurrentWaveNumber) : currentWave;
+            ItemData generated = itemRewardGenerator.GenerateRandomItem(waveNumber);
+            if (generated != null)
+                return generated;
         }
 
-        List<ItemData> validItems =
-            new List<ItemData>();
+        if (itemDatabase == null)
+            return null;
 
+        List<ItemData> validItems = new List<ItemData>();
         foreach (ItemData item in itemDatabase.AllItems)
         {
             if (item != null)
@@ -263,24 +236,10 @@ public class ShopController : MonoBehaviour
         }
 
         if (validItems.Count == 0)
-        {
-            Debug.LogWarning(
-                "ItemDatabase không có Item hợp lệ!",
-                this
-            );
-
             return null;
-        }
 
-        int randomIndex =
-            Random.Range(0, validItems.Count);
-
-        return validItems[randomIndex];
+        return validItems[Random.Range(0, validItems.Count)];
     }
-
-    // =========================================
-    // INITIALIZE SHOP SLOT
-    // =========================================
 
     private void InitializeShopSlot(int index)
     {
@@ -292,21 +251,18 @@ public class ShopController : MonoBehaviour
             return;
         }
 
+        int adjustedPrice = GetAdjustedItemPrice(item);
+
         shopSlots[index].Initialize(
             item,
             lockedSlots[index],
-
             (selectedItem) => BuyItem(index, selectedItem),
-
-            (isLocked) => SetSlotLocked(index, isLocked)
+            (isLocked) => SetSlotLocked(index, isLocked),
+            adjustedPrice
         );
 
         shopSlots[index].SetInteractable(true);
     }
-
-    // =========================================
-    // LOCK / UNLOCK SLOT
-    // =========================================
 
     private void SetSlotLocked(int index, bool isLocked)
     {
@@ -314,71 +270,40 @@ public class ShopController : MonoBehaviour
             return;
 
         lockedSlots[index] = isLocked;
-
-        Debug.Log(
-            $"Shop Slot {index + 1}: " +
-            $"{(isLocked ? "LOCKED" : "UNLOCKED")}"
-        );
     }
-
-    // =========================================
-    // BUY ITEM
-    // =========================================
 
     private void BuyItem(int index, ItemData item)
     {
-        if (item == null ||
-            resourceStorage == null ||
-            itemInventory == null)
+        if (item == null || resourceStorage == null || itemInventory == null)
             return;
 
-        if (index < 0 || index >= slotItems.Count)
+        if (index < 0 || index >= slotItems.Count || slotItems[index] != item)
             return;
 
-        if (slotItems[index] != item)
-            return;
+        int price = GetAdjustedItemPrice(item);
 
-        int price = item.BuyPrice;
-
-        // Kiểm tra và trừ Gold
         if (!resourceStorage.SpendGold(price))
         {
             Debug.Log("Không đủ Gold để mua Item!");
             return;
         }
 
-        // Thêm Item vào Inventory
-        bool addedSuccessfully =
-            itemInventory.AddItem(item);
-
-        if (!addedSuccessfully)
+        if (!itemInventory.AddItem(item))
         {
             resourceStorage.AddGold(price);
-
-            Debug.LogWarning(
-                "Mua Item thất bại, Gold đã được hoàn lại!"
-            );
-
+            Debug.LogWarning("Mua Item thất bại, Gold đã được hoàn lại!");
             return;
         }
 
-        Debug.Log(
-            $"Đã mua {item.ItemName} với giá {price} Gold."
-        );
+        Debug.Log($"Đã mua {item.ItemName} (Wave {currentWave}) với giá {price} Gold.");
 
-        // Mua xong thì mở khóa và thay Item mới
         lockedSlots[index] = false;
         slotItems[index] = GetRandomItem();
 
         InitializeShopSlot(index);
-
         RefreshOwnedItems();
         UpdateGoldDisplay();
     }
-
-    // =========================================
-    // ROLL SHOP
-    // =========================================
 
     private void RollShopItems()
     {
@@ -386,7 +311,6 @@ public class ShopController : MonoBehaviour
             return;
 
         bool hasUnlockedSlot = false;
-
         foreach (bool isLocked in lockedSlots)
         {
             if (!isLocked)
@@ -397,31 +321,14 @@ public class ShopController : MonoBehaviour
         }
 
         if (!hasUnlockedSlot)
-        {
-            Debug.Log("Tất cả Item đều đã bị khóa!");
             return;
-        }
 
-        // Trừ Gold theo giá Roll của Wave hiện tại
         if (!resourceStorage.SpendGold(currentRollCost))
-        {
-            Debug.Log("Không đủ Gold để Roll!");
             return;
-        }
 
-        // Chỉ thay đổi những Slot chưa khóa
         RefreshShop();
-
         UpdateGoldDisplay();
-
-        Debug.Log(
-            $"Đã Roll Shop! Tốn {currentRollCost} Gold."
-        );
     }
-
-    // =========================================
-    // GOLD DISPLAY
-    // =========================================
 
     private void UpdateGoldDisplay()
     {
@@ -429,70 +336,45 @@ public class ShopController : MonoBehaviour
             return;
 
         goldText.text = resourceStorage.CurrentGold.ToString();
-
         lastDisplayedGold = resourceStorage.CurrentGold;
     }
-
-    // =========================================
-    // ROLL BUTTON TEXT
-    // =========================================
 
     private void UpdateRollButtonText()
     {
         if (rollText == null)
             return;
 
-        rollText.text =
-            $"ROLL - {currentRollCost} GOLD";
+        rollText.text = $"ROLL - {currentRollCost} GOLD";
     }
-
-    // =========================================
-    // OWNED ITEMS DISPLAY
-    // =========================================
 
     private void RefreshOwnedItems()
     {
-        if (itemInventory == null ||
-            ownedItemsContainer == null ||
-            ownedItemPrefab == null)
+        if (itemInventory == null || ownedItemsContainer == null || ownedItemPrefab == null)
             return;
 
-        // Xóa UI cũ
         foreach (Transform child in ownedItemsContainer)
         {
             Destroy(child.gameObject);
         }
 
-        // Đếm số lượng từng loại Item
-        Dictionary<ItemData, int> itemCounts =
-            new Dictionary<ItemData, int>();
+        Dictionary<ItemData, int> itemCounts = new Dictionary<ItemData, int>();
 
         foreach (OwnedItemInstance ownedItem in itemInventory.OwnedItems)
         {
-            if (ownedItem == null ||
-                ownedItem.ItemData == null)
+            if (ownedItem == null || ownedItem.ItemData == null)
                 continue;
 
             ItemData item = ownedItem.ItemData;
-
             if (itemCounts.ContainsKey(item))
                 itemCounts[item]++;
             else
                 itemCounts.Add(item, 1);
         }
 
-        // Tạo một UI cho mỗi loại Item
         foreach (KeyValuePair<ItemData, int> entry in itemCounts)
         {
-            OwnedItemUI ownedSlot = Instantiate(
-                ownedItemPrefab,
-                ownedItemsContainer
-            );
-
-            ownedSlot.Initialize(
-                entry.Key,
-                entry.Value
-            );
+            OwnedItemUI ownedSlot = Instantiate(ownedItemPrefab, ownedItemsContainer);
+            ownedSlot.Initialize(entry.Key, entry.Value);
         }
     }
 }

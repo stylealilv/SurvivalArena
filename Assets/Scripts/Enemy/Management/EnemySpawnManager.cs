@@ -1,5 +1,4 @@
-﻿
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -23,15 +22,17 @@ public class EnemySpawnManager : MonoBehaviour
 
     private WaveData currentWaveData;
 
-    private Coroutine spawnCoroutine;
+    // Lưu tất cả Coroutine của từng loại Enemy đang chạy song song
+    private readonly List<Coroutine> activeSpawnCoroutines =
+        new List<Coroutine>();
+
+    private Coroutine bossSpawnCoroutine;
     private bool isSpawning;
 
-    // Lưu số lần Spawn của từng loại Enemy trong Wave.
-    private Dictionary<EnemySpawnEntry, int> spawnCounts =
+    private readonly Dictionary<EnemySpawnEntry, int> spawnCounts =
         new Dictionary<EnemySpawnEntry, int>();
 
-    // Lưu những Warning đang tồn tại trên bản đồ.
-    private List<GameObject> activeWarnings =
+    private readonly List<GameObject> activeWarnings =
         new List<GameObject>();
 
     // =========================================
@@ -54,11 +55,6 @@ public class EnemySpawnManager : MonoBehaviour
         {
             rewardManager =
                 FindFirstObjectByType<EnemyRewardManager>();
-        }
-
-        if (rewardManager == null)
-        {
-            
         }
 
         waveManager.OnWaveStarted += HandleWaveStarted;
@@ -93,10 +89,6 @@ public class EnemySpawnManager : MonoBehaviour
         {
             player = playerObject.transform;
         }
-        else
-        {
-            
-        }
     }
 
     // =========================================
@@ -116,8 +108,6 @@ public class EnemySpawnManager : MonoBehaviour
         ClearWarnings();
 
         currentWaveData = data;
-
-        // Reset giới hạn Spawn cho Wave mới.
         spawnCounts.Clear();
 
         FindPlayer();
@@ -127,59 +117,70 @@ public class EnemySpawnManager : MonoBehaviour
 
         isSpawning = true;
 
+        // Khởi chạy Coroutine độc lập cho TỪNG loại Enemy trong WaveData
+        if (data.spawnEntries != null)
+        {
+            foreach (EnemySpawnEntry entry in data.spawnEntries)
+            {
+                if (entry == null ||
+                    entry.enemyPrefab == null ||
+                    entry.enemyData == null ||
+                    entry.spawnInterval <= 0f)
+                {
+                    continue;
+                }
 
+                Coroutine routine = StartCoroutine(SpawnEntryRoutine(entry));
+                activeSpawnCoroutines.Add(routine);
+            }
+        }
 
-        spawnCoroutine = StartCoroutine(SpawnRoutine());
+        // Khởi chạy Coroutine riêng cho Boss nếu Wave này có Boss
+        if (data.hasBoss)
+        {
+            if (data.bossEnemyPrefab == null || data.bossEnemyData == null)
+            {
+                Debug.LogError($"[Wave {waveNumber}] Đã bật Has Boss nhưng chưa gán Boss Enemy Prefab hoặc Boss Enemy Data!", data);
+            }
+            else
+            {
+                bossSpawnCoroutine = StartCoroutine(SpawnBossRoutine(data));
+            }
+        }
     }
 
     private void HandleWaveEnded(int waveNumber)
     {
-
-
-        // 1. Dừng mọi hoạt động Spawn.
         StopSpawning();
-
-        // 2. Xóa Warning còn tồn tại.
         ClearWarnings();
-
-        // 3. Xóa toàn bộ Enemy còn sống.
         DestroyAllEnemies();
-
     }
 
     // =========================================
-    // SPAWN ROUTINE
+    // INDEPENDENT ENTRY SPAWN ROUTINE
     // =========================================
 
-    private IEnumerator SpawnRoutine()
+    private IEnumerator SpawnEntryRoutine(EnemySpawnEntry entry)
     {
+        if (entry.initialDelay > 0f)
+        {
+            yield return new WaitForSeconds(entry.initialDelay);
+        }
+
         while (isSpawning)
         {
-            EnemySpawnEntry selectedEntry =
-                GetRandomEnemyEntry();
-
-            if (selectedEntry == null)
+            if (!IsEntryAvailable(entry))
             {
-                
-
-                isSpawning = false;
-                spawnCoroutine = null;
-
                 yield break;
             }
-
-            Vector2 spawnPosition =
-                GetRandomSpawnPosition();
 
             if (player == null)
             {
-                isSpawning = false;
-                spawnCoroutine = null;
-
-                yield break;
+                FindPlayer();
+                if (player == null) yield break;
             }
 
-            // Tạo Warning.
+            Vector2 spawnPosition = GetRandomSpawnPosition();
             GameObject warning = null;
 
             if (spawnWarningPrefab != null)
@@ -193,106 +194,41 @@ public class EnemySpawnManager : MonoBehaviour
                 activeWarnings.Add(warning);
             }
 
-            // Chờ Warning hiển thị.
             if (warningDuration > 0f)
             {
-                yield return new WaitForSeconds(
-                    warningDuration
-                );
+                yield return new WaitForSeconds(warningDuration);
             }
 
-            // Kiểm tra Wave có còn cho phép Spawn không.
             if (!isSpawning)
             {
                 RemoveWarning(warning);
-                spawnCoroutine = null;
                 yield break;
             }
 
-            // Spawn Enemy.
-            SpawnEnemy(
-                selectedEntry,
-                spawnPosition
-            );
-
+            SpawnEnemy(entry, spawnPosition);
             RemoveWarning(warning);
 
-            // Chờ đến lần Spawn tiếp theo.
-            if (currentWaveData == null)
+            if (!IsEntryAvailable(entry))
             {
-                isSpawning = false;
-                spawnCoroutine = null;
                 yield break;
             }
 
-            yield return new WaitForSeconds(
-                currentWaveData.spawnInterval
-            );
+            yield return new WaitForSeconds(entry.spawnInterval);
         }
-
-        spawnCoroutine = null;
-    }
-
-    // =========================================
-    // RANDOM ENEMY
-    // =========================================
-
-    private EnemySpawnEntry GetRandomEnemyEntry()
-    {
-        if (currentWaveData == null ||
-            currentWaveData.spawnEntries == null)
-        {
-            return null;
-        }
-
-        int totalWeight = 0;
-
-        // Tính tổng Weight của Enemy hợp lệ.
-        foreach (EnemySpawnEntry entry in currentWaveData.spawnEntries)
-        {
-            if (!IsEntryAvailable(entry))
-                continue;
-
-            totalWeight += entry.spawnWeight;
-        }
-
-        if (totalWeight <= 0)
-            return null;
-
-        int randomValue = Random.Range(0, totalWeight);
-        int currentWeight = 0;
-
-        foreach (EnemySpawnEntry entry in currentWaveData.spawnEntries)
-        {
-            if (!IsEntryAvailable(entry))
-                continue;
-
-            currentWeight += entry.spawnWeight;
-
-            if (randomValue < currentWeight)
-            {
-                return entry;
-            }
-        }
-
-        return null;
     }
 
     private bool IsEntryAvailable(EnemySpawnEntry entry)
     {
         if (entry == null ||
             entry.enemyPrefab == null ||
-            entry.enemyData == null ||
-            entry.spawnWeight <= 0)
+            entry.enemyData == null)
         {
             return false;
         }
 
         int currentCount = 0;
-
         spawnCounts.TryGetValue(entry, out currentCount);
 
-        // MaxSpawnCount = 0 nghĩa là không giới hạn.
         if (entry.maxSpawnCount > 0 &&
             currentCount >= entry.maxSpawnCount)
         {
@@ -300,6 +236,81 @@ public class EnemySpawnManager : MonoBehaviour
         }
 
         return true;
+    }
+
+    // =========================================
+    // BOSS SPAWN ROUTINE
+    // =========================================
+
+    private IEnumerator SpawnBossRoutine(WaveData data)
+    {
+        if (data.bossSpawnDelay > 0f)
+        {
+            yield return new WaitForSeconds(data.bossSpawnDelay);
+        }
+
+        if (!isSpawning || player == null)
+        {
+            bossSpawnCoroutine = null;
+            yield break;
+        }
+
+        Vector2 spawnPosition = GetRandomSpawnPosition();
+        GameObject warning = null;
+
+        if (spawnWarningPrefab != null)
+        {
+            warning = Instantiate(
+                spawnWarningPrefab,
+                spawnPosition,
+                Quaternion.identity
+            );
+            activeWarnings.Add(warning);
+        }
+
+        if (warningDuration > 0f)
+        {
+            yield return new WaitForSeconds(warningDuration);
+        }
+
+        if (!isSpawning)
+        {
+            RemoveWarning(warning);
+            bossSpawnCoroutine = null;
+            yield break;
+        }
+
+        SpawnBoss(data.bossEnemyPrefab, data.bossEnemyData, spawnPosition);
+        RemoveWarning(warning);
+        bossSpawnCoroutine = null;
+    }
+
+    private void SpawnBoss(
+        Enemy bossPrefab,
+        EnemyData bossData,
+        Vector2 spawnPosition)
+    {
+        Enemy bossInstance = Instantiate(
+            bossPrefab,
+            spawnPosition,
+            Quaternion.identity,
+            enemyParent
+        );
+
+        if (bossInstance == null)
+            return;
+
+        bossInstance.Initialize(bossData, 1f);
+
+        if (rewardManager != null)
+        {
+            rewardManager.RegisterEnemy(
+                bossInstance.Health,
+                bossData
+            );
+        }
+
+        Debug.Log($"[Wave {waveManager.CurrentWaveNumber}] BOSS ĐÃ XUẤT HIỆN: {bossData.enemyName}!");
     }
 
     // =========================================
@@ -314,7 +325,6 @@ public class EnemySpawnManager : MonoBehaviour
             return Vector2.zero;
 
         float angle = Random.Range(0f, 360f);
-
         float distance = Random.Range(
             minSpawnDistance,
             maxSpawnDistance
@@ -359,10 +369,12 @@ public class EnemySpawnManager : MonoBehaviour
             return;
         }
 
-        // Khởi tạo dữ liệu Enemy.
-        newEnemy.Initialize(entry.enemyData);
+        float hpMultiplier = waveManager != null
+            ? waveManager.CurrentEnemyHPMultiplier
+            : 1f;
 
-        // Đăng ký Enemy để nhận Reward khi bị tiêu diệt.
+        newEnemy.Initialize(entry.enemyData, hpMultiplier);
+
         if (rewardManager != null)
         {
             rewardManager.RegisterEnemy(
@@ -371,14 +383,9 @@ public class EnemySpawnManager : MonoBehaviour
             );
         }
 
-        // Cập nhật số lần Spawn.
         int currentCount = 0;
-
         spawnCounts.TryGetValue(entry, out currentCount);
-
         spawnCounts[entry] = currentCount + 1;
-
-        
     }
 
     // =========================================
@@ -389,10 +396,19 @@ public class EnemySpawnManager : MonoBehaviour
     {
         isSpawning = false;
 
-        if (spawnCoroutine != null)
+        foreach (Coroutine routine in activeSpawnCoroutines)
         {
-            StopCoroutine(spawnCoroutine);
-            spawnCoroutine = null;
+            if (routine != null)
+            {
+                StopCoroutine(routine);
+            }
+        }
+        activeSpawnCoroutines.Clear();
+
+        if (bossSpawnCoroutine != null)
+        {
+            StopCoroutine(bossSpawnCoroutine);
+            bossSpawnCoroutine = null;
         }
     }
 
@@ -433,25 +449,17 @@ public class EnemySpawnManager : MonoBehaviour
                 FindObjectsSortMode.None
             );
 
-        int destroyedCount = 0;
-
         foreach (Enemy enemy in allEnemies)
         {
             if (enemy == null)
                 continue;
 
-            // Hủy đăng ký Reward trước khi xóa Enemy.
-            // Enemy bị dọn cuối Wave không được rơi thưởng.
             if (rewardManager != null)
             {
                 rewardManager.UnregisterEnemy(enemy.Health);
             }
 
             Destroy(enemy.gameObject);
-
-            destroyedCount++;
         }
-
-        
     }
 }

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Reflection;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class PauseController : MonoBehaviour
@@ -16,7 +17,6 @@ public class PauseController : MonoBehaviour
 
     private void Start()
     {
-        // Đảm bảo game không bị giữ ở trạng thái tạm dừng.
         Time.timeScale = 1f;
 
         if (pausePanel != null)
@@ -41,21 +41,18 @@ public class PauseController : MonoBehaviour
 
     private void HandleEscapeKey()
     {
-        // Nếu đang mở Option thì ESC quay lại Pause Menu.
         if (isPaused && optionPanel != null && optionPanel.activeSelf)
         {
             CloseOption();
             return;
         }
 
-        // Nếu game chưa tạm dừng thì mở Pause.
         if (!isPaused)
         {
             PauseGame();
         }
         else
         {
-            // Nếu đang Pause thì tiếp tục game.
             ResumeGame();
         }
     }
@@ -110,14 +107,34 @@ public class PauseController : MonoBehaviour
 
     public void BackToMainMenu()
     {
-        // Lưu lại Wave hiện tại.
+        if (waveManager == null)
+            waveManager = FindFirstObjectByType<WaveManager>();
+
         if (waveManager != null)
         {
             int currentWave = waveManager.CurrentWaveNumber;
 
             if (currentWave >= 1)
             {
-                GameSaveSystem.SaveWave(currentWave);
+                PlayerResourceStorage resourceStorage = FindFirstObjectByType<PlayerResourceStorage>();
+                PlayerItemInventory itemInventory = FindFirstObjectByType<PlayerItemInventory>();
+
+                int currentGold = resourceStorage != null ? resourceStorage.CurrentGold : 0;
+                int currentLevel = 1;
+                int currentExp = 0;
+
+                if (itemInventory != null)
+                {
+                    ReadPlayerLevelAndExp(itemInventory.gameObject, out currentLevel, out currentExp);
+                }
+
+                GameSaveSystem.SaveRunProgress(
+                    currentWave,
+                    currentGold,
+                    currentLevel,
+                    currentExp,
+                    itemInventory != null ? itemInventory.OwnedItems : null
+                );
             }
             else
             {
@@ -129,7 +146,6 @@ public class PauseController : MonoBehaviour
             Debug.LogError("Chưa gán WaveManager vào PauseController!");
         }
 
-        // Phải bỏ trạng thái Pause trước khi chuyển Scene.
         Time.timeScale = 1f;
         isPaused = false;
 
@@ -140,5 +156,39 @@ public class PauseController : MonoBehaviour
         }
 
         SceneManager.LoadScene(mainMenuSceneName);
+    }
+
+    private void ReadPlayerLevelAndExp(GameObject playerObj, out int level, out int exp)
+    {
+        level = 1;
+        exp = 0;
+
+        foreach (MonoBehaviour mb in playerObj.GetComponents<MonoBehaviour>())
+        {
+            if (mb == null) continue;
+            var type = mb.GetType();
+
+            var lvProp = type.GetProperty("CurrentLevel") ?? type.GetProperty("Level");
+            if (lvProp != null && lvProp.PropertyType == typeof(int))
+            {
+                level = (int)lvProp.GetValue(mb);
+                var expProp = type.GetProperty("CurrentExp") ?? type.GetProperty("CurrentEXP");
+                if (expProp != null && expProp.PropertyType == typeof(int))
+                    exp = (int)expProp.GetValue(mb);
+                return;
+            }
+
+            var lvField = type.GetField("currentLevel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                       ?? type.GetField("level", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (lvField != null && lvField.FieldType == typeof(int))
+            {
+                level = (int)lvField.GetValue(mb);
+                var expField = type.GetField("currentExp", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                            ?? type.GetField("currentEXP", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (expField != null && expField.FieldType == typeof(int))
+                    exp = (int)expField.GetValue(mb);
+                return;
+            }
+        }
     }
 }

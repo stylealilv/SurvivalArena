@@ -12,10 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58bd059fa6e5bd74a8c026e8715cc32d, type: 3}
   m_Name: WaveData_01
   m_EditorClassIdentifier: Assembly-CSharp::WaveData
-  waveDuration: 25
-  spawnInterval: 1.9
+  waveDuration: 10
   spawnEntries:
   - enemyPrefab: {fileID: 3992630107493626735, guid: 6ad488aeef91ff44b892d7580fd43bfb, type: 3}
     enemyData: {fileID: 11400000, guid: 77add1228b3d5804b896bf84215fbcb0, type: 2}
-    spawnWeight: 100
+    spawnInterval: 1.5
+    initialDelay: 0
     maxSpawnCount: 12
+  hasBoss: 0
+  bossEnemyPrefab: {fileID: 3448877424800732643, guid: 507f323b973aab640b13d6ba439cc278, type: 3}
+  bossEnemyData: {fileID: 11400000, guid: 6bb72f93976a5164f8da20175b80a622, type: 2}
+  bossSpawnDelay: 10
+  enemyHPMultiplier: 1

@@ -1,5 +1,4 @@
-
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -25,6 +24,7 @@ public class ShopItemUI : MonoBehaviour
     [SerializeField] private Sprite unlockedSprite;
 
     private ItemData currentItem;
+    private int displayPrice;
     private bool isLocked;
 
     private Action<ItemData> onBuyClicked;
@@ -55,9 +55,11 @@ public class ShopItemUI : MonoBehaviour
         ItemData item,
         bool locked,
         Action<ItemData> buyCallback,
-        Action<bool> lockCallback)
+        Action<bool> lockCallback,
+        int? customPrice = null)
     {
         currentItem = item;
+        displayPrice = customPrice ?? (item != null ? item.BuyPrice : 0);
         isLocked = locked;
 
         onBuyClicked = buyCallback;
@@ -86,7 +88,7 @@ public class ShopItemUI : MonoBehaviour
                 currentItem.GetFormattedDescription();
 
         if (priceText != null)
-            priceText.text = $"{currentItem.BuyPrice} Gold";
+            priceText.text = $"{displayPrice} Gold";
     }
 
     private void HandlePriceClicked()

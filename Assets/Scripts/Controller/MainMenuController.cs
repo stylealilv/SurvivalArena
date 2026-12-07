@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿
+using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -41,6 +42,9 @@ public class MainMenuController : MonoBehaviour
 
         GameSession.Instance.ClearSelectedCharacter();
 
+        // New Game sẽ cần hiện Tutorial.
+        GameSession.Instance.SetTutorialPending(true);
+
         GameSaveSystem.SetPendingWave(1);
 
         LoadScene(characterSelectionSceneName);
@@ -68,6 +72,9 @@ public class MainMenuController : MonoBehaviour
             );
             return;
         }
+
+        // Resume sẽ không hiện Tutorial.
+        GameSession.Instance.SetTutorialPending(false);
 
         int savedWave = GameSaveSystem.SavedWave;
 
