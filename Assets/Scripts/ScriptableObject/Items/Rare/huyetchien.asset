@@ -10,20 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: Infinity Edge
+  m_Name: huyetchien
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: Infiniti Edge
-  icon: {fileID: 8303654843645123734, guid: db8e95ea8f9a0884094de435dc8337fa, type: 3}
-  tier: 3
-  buyPrice: 15
-  sellPrice: 8
+  itemName: "Huy\u1EBFt Chi\u1EBFn"
+  icon: {fileID: 1920356311594631471, guid: e51ba9ea04fbaee41b16285f3f342cb8, type: 3}
+  tier: 2
+  buyPrice: 40
+  sellPrice: 20
   statBonuses:
+  - statType: 7
+    modifierType: 1
+    value: 0.12
+  - statType: 8
+    modifierType: 1
+    value: 0.06
   - statType: 6
     modifierType: 0
-    value: 25
-  - statType: 8
-    modifierType: 0
-    value: 0.15
-  - statType: 7
-    modifierType: 0
-    value: 0.05
+    value: -4

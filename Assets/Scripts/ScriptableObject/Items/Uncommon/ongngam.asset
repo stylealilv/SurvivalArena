@@ -10,14 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: huyetchien
+  m_Name: ongngam
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "Huy\u1EBFt Chi\u1EBFn"
-  icon: {fileID: 1920356311594631471, guid: e51ba9ea04fbaee41b16285f3f342cb8, type: 3}
-  tier: 2
-  buyPrice: 14
-  sellPrice: 7
+  itemName: "\u1ED0ng ng\u1EAFm"
+  icon: {fileID: -8460624321626370517, guid: c729ea82a405a1b47927e80bb77f7dd2, type: 3}
+  tier: 1
+  buyPrice: 20
+  sellPrice: 8
   statBonuses:
-  - statType: 6
+  - statType: 10
     modifierType: 1
-    value: 0.12
+    value: 0.08
+  - statType: 8
+    modifierType: 1
+    value: 0.07
+  - statType: 7
+    modifierType: 1
+    value: -0.05

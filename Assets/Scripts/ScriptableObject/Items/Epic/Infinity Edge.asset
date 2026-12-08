@@ -10,17 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: thuviencu
+  m_Name: Infinity Edge
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "Th\u01B0 vi\u1EC7n c\u0169"
-  icon: {fileID: 6079344277288759313, guid: 1e553299ba10dd647ae1ef911fcd2d67, type: 3}
+  itemName: Infiniti Edge
+  icon: {fileID: 8303654843645123734, guid: db8e95ea8f9a0884094de435dc8337fa, type: 3}
   tier: 3
-  buyPrice: 17
-  sellPrice: 8
+  buyPrice: 105
+  sellPrice: 52
   statBonuses:
-  - statType: 10
-    modifierType: 0
-    value: 1
-  - statType: 6
+  - statType: 8
     modifierType: 1
     value: 0.11
+  - statType: 9
+    modifierType: 1
+    value: 0.26
+  - statType: 1
+    modifierType: 0
+    value: -1

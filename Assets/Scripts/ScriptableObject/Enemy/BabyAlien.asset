@@ -19,5 +19,5 @@ MonoBehaviour:
   moveSpeed: 2
   damageToPlayer: 6
   expReward: 3
-  goldReward: 3
-  crateDropChance: 100
+  goldReward: 5
+  crateDropChance: 5

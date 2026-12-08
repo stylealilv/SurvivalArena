@@ -19,8 +19,8 @@ MonoBehaviour:
   weaponPrefab: {fileID: 465703024980141885, guid: 5e1db78b013334b4bbb6ee488782e79a, type: 3}
   damage: 13
   attackCooldown: 1.2
-  attackRange: 7
+  attackRange: 5
   baseDamageGrowth: 5
-  damageGrowthReduction: 0.25
+  damageGrowthReduction: 0.35
   cooldownReductionPerLevel: 0.2
   rangePerLevel: 0.5

@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 
 public class WeaponRuntimeStats
 {
@@ -27,80 +26,37 @@ public class WeaponRuntimeStats
     {
         get
         {
-            if (weaponData == null)
-                return 0f;
+            if (weaponData == null) return 0f;
+            float characterFlatDamage = characterStats != null ? characterStats.DamageFlat : 0f;
+            float characterDamageMultiplier = characterStats != null ? characterStats.DamagePercentMultiplier : 1f;
 
-            float characterFlatDamage =
-                characterStats != null
-                    ? characterStats.DamageFlat
-                    : 0f;
-
-            float characterDamageMultiplier =
-                characterStats != null
-                    ? characterStats.DamagePercentMultiplier
-                    : 1f;
-
-            return Mathf.Max(
-                0f,
-                (WeaponDamage + characterFlatDamage)
-                * characterDamageMultiplier
-            );
+            return Mathf.Max(0f, (WeaponDamage + characterFlatDamage) * characterDamageMultiplier);
         }
     }
 
-    // Final Attack Cooldown
     public float FinalAttackCooldown
     {
         get
         {
-            if (weaponData == null)
-                return 0.1f;
+            if (weaponData == null) return 0.1f;
+            // Sửa dấu "-" thành "*" ở (weaponLevel - 1) * weaponData.cooldownReductionPerLevel
+            float cooldown = weaponData.attackCooldown - (weaponLevel - 1) * weaponData.cooldownReductionPerLevel;
+            float attackSpeedMultiplier = characterStats != null ? characterStats.AttackSpeedMultiplier : 1f;
 
-            float cooldown =
-                weaponData.attackCooldown
-                - (weaponLevel - 1)
-                * weaponData.cooldownReductionPerLevel;
-
-            float attackSpeedMultiplier =
-                characterStats != null
-                    ? characterStats.AttackSpeedMultiplier
-                    : 1f;
-
-            return Mathf.Max(
-                0.1f,
-                cooldown / Mathf.Max(0.01f, attackSpeedMultiplier)
-            );
+            return Mathf.Max(0.1f, cooldown / Mathf.Max(0.01f, attackSpeedMultiplier));
         }
     }
 
-    // Final Attack Range
     public float FinalAttackRange
     {
         get
         {
-            if (weaponData == null)
-                return 0f;
+            if (weaponData == null) return 0f;
+            float characterFlatRange = characterStats != null ? characterStats.RangeFlatBonus : 0f;
+            float characterRangeMultiplier = characterStats != null ? characterStats.RangePercentMultiplier : 1f;
+            float weaponRange = weaponData.attackRange + (weaponLevel - 1) * weaponData.rangePerLevel;
 
-            float characterFlatRange =
-                characterStats != null
-                    ? characterStats.RangeFlatBonus
-                    : 0f;
-
-            float characterRangeMultiplier =
-                characterStats != null
-                    ? characterStats.RangePercentMultiplier
-                    : 1f;
-
-            float weaponRange =
-                weaponData.attackRange
-                + (weaponLevel - 1)
-                * weaponData.rangePerLevel;
-
-            return Mathf.Max(
-                0f,
-                (weaponRange + characterFlatRange)
-                * characterRangeMultiplier
-            );
+            return Mathf.Max(0f, (weaponRange + characterFlatRange) * characterRangeMultiplier);
         }
     }
 

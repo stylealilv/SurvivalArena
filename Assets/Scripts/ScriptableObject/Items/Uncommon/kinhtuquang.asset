@@ -10,14 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: Rabadon's Deathcap
+  m_Name: kinhtuquang
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: 'Rabadon''s Deathcap '
-  icon: {fileID: 4151688609417619085, guid: 01cc07b0a1347e84da5bcdb257d30557, type: 3}
-  tier: 0
+  itemName: "K\xEDnh T\u1EE5 Quang"
+  icon: {fileID: 2154022083071540418, guid: 9fad260508a96324c88aabf073400950, type: 3}
+  tier: 1
   buyPrice: 15
-  sellPrice: 8
+  sellPrice: 6
   statBonuses:
-  - statType: 1
+  - statType: 10
+    modifierType: 1
+    value: 0.09
+  - statType: 7
+    modifierType: 1
+    value: -0.05
+  - statType: 6
     modifierType: 0
-    value: 0.2
+    value: 4

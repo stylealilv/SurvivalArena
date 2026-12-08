@@ -10,14 +10,26 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: ongngam
+  m_Name: traitimthep
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "\u1ED0ng ng\u1EAFm"
-  icon: {fileID: -8460624321626370517, guid: c729ea82a405a1b47927e80bb77f7dd2, type: 3}
-  tier: 1
-  buyPrice: 11
-  sellPrice: 5
+  itemName: "Tr\xE1i tim th\xE9p"
+  icon: {fileID: -6076078272556158580, guid: 03b033a2c2ef4be4690e4cbaec231ed7, type: 3}
+  tier: 4
+  buyPrice: 150
+  sellPrice: 10
   statBonuses:
-  - statType: 10
+  - statType: 9
+    modifierType: 1
+    value: 0.3
+  - statType: 8
+    modifierType: 1
+    value: 0.1
+  - statType: 7
+    modifierType: 1
+    value: 0.15
+  - statType: 6
     modifierType: 0
-    value: 0.75
+    value: -8
+  - statType: 10
+    modifierType: 1
+    value: -0.4

@@ -15,15 +15,15 @@ MonoBehaviour:
   itemName: BloodThirsty
   icon: {fileID: -8405789750969526343, guid: 1a50c605cc5fa7e43951bd6e93909a2f, type: 3}
   tier: 3
-  buyPrice: 15
-  sellPrice: 8
+  buyPrice: 90
+  sellPrice: 45
   statBonuses:
-  - statType: 6
+  - statType: 0
     modifierType: 0
-    value: 12
-  - statType: 8
+    value: 35
+  - statType: 1
     modifierType: 0
-    value: 0.15
-  - statType: 7
-    modifierType: 0
-    value: 0.05
+    value: 1.5
+  - statType: 3
+    modifierType: 1
+    value: 0.08

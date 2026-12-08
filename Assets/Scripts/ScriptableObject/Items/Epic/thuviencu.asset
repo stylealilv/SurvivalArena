@@ -10,17 +10,23 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: cuongno
+  m_Name: thuviencu
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "Cu\u1ED3ng n\u1ED9"
-  icon: {fileID: -23501928624603346, guid: 58f181e2b7ec1904c8269f3607690e3a, type: 3}
+  itemName: "Th\u01B0 vi\u1EC7n c\u0169"
+  icon: {fileID: 6079344277288759313, guid: 1e553299ba10dd647ae1ef911fcd2d67, type: 3}
   tier: 3
-  buyPrice: 17
-  sellPrice: 8
+  buyPrice: 96
+  sellPrice: 42
   statBonuses:
-  - statType: 6
+  - statType: 3
     modifierType: 1
-    value: 0.18
+    value: 0.3
+  - statType: 2
+    modifierType: 0
+    value: 15
+  - statType: 1
+    modifierType: 0
+    value: 1.5
   - statType: 0
     modifierType: 0
-    value: 0
+    value: -40

@@ -109,10 +109,12 @@ MonoBehaviour:
   fallbackDamage: 10
   fallbackCooldown: 1
   fallbackRange: 8
+  fallbackCritChance: 0
+  fallbackCritDamage: 2
   arrowPrefab: {fileID: 379169964994307538, guid: 47df1afa72b273a429521e6329e07577, type: 3}
   firePoint: {fileID: 8146950134331246222}
   arrowSpeed: 9
-  attacksBeforeSpecial: 6
+  attacksBeforeSpecial: 3
   specialArrowCount: 5
   spreadAngle: 60
   knockbackForce: 8

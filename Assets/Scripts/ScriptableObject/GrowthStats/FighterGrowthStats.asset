@@ -15,5 +15,5 @@ MonoBehaviour:
   classType: 1
   maxHPPerLevel: 8
   moveSpeedPerLevel: 0
-  damagePerLevel: 1
+  damagePerLevel: 5
   attackSpeedPercentPerLevel: 0

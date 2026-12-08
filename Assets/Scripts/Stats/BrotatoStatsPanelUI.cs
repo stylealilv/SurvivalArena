@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -170,9 +169,7 @@ public class BrotatoStatsPanelUI : MonoBehaviour
                 return FormatPercent(characterStats.DodgeChance);
 
             case StatId.Damage:
-                return FormatSignedPercent(
-                    CalculateEffectiveDamageBonus()
-                );
+                return FormatNumber(characterStats.DamageFlat);
 
             case StatId.AttackSpeed:
                 return FormatSignedPercent(
@@ -189,7 +186,7 @@ public class BrotatoStatsPanelUI : MonoBehaviour
 
             case StatId.Range:
                 return FormatSignedPercent(
-                    CalculateEffectiveRangeBonus()
+                    characterStats.RangePercentMultiplier - 1f
                 );
 
             case StatId.MoveSpeed:
@@ -212,54 +209,6 @@ public class BrotatoStatsPanelUI : MonoBehaviour
             default:
                 return "--";
         }
-    }
-
-    private float CalculateEffectiveDamageBonus()
-    {
-        if (weaponInventory == null)
-            return 0f;
-
-        WeaponInstance instance =
-            weaponInventory.EquippedWeaponInstance;
-
-        if (instance == null || instance.RuntimeStats == null)
-            return 0f;
-
-        float weaponBaseDamage =
-            instance.RuntimeStats.WeaponDamage;
-
-        float finalDamage =
-            instance.RuntimeStats.FinalDamage;
-
-        if (weaponBaseDamage <= 0.0001f)
-            return 0f;
-
-        return finalDamage / weaponBaseDamage - 1f;
-    }
-
-    private float CalculateEffectiveRangeBonus()
-    {
-        if (weaponInventory == null)
-            return 0f;
-
-        WeaponInstance instance =
-            weaponInventory.EquippedWeaponInstance;
-
-        if (instance == null || instance.weaponData == null)
-            return 0f;
-
-        WeaponData data = instance.weaponData;
-
-        float baseRange =
-            data.attackRange
-            + (instance.level - 1) * data.rangePerLevel;
-
-        float finalRange = instance.AttackRange;
-
-        if (baseRange <= 0.0001f)
-            return 0f;
-
-        return finalRange / baseRange - 1f;
     }
 
     private float CalculateMoveSpeedBonus()

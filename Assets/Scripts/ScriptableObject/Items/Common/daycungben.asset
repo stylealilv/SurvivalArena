@@ -10,14 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: kinhtuquang
+  m_Name: daycungben
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "K\xEDnh T\u1EE5 Quang"
-  icon: {fileID: 2154022083071540418, guid: 9fad260508a96324c88aabf073400950, type: 3}
-  tier: 1
-  buyPrice: 11
-  sellPrice: 5
+  itemName: "D\xE2y Cung B\u1EC7n"
+  icon: {fileID: 5506371706836543596, guid: 3e8eb2ea8b40eb249bd51bdc1af7b550, type: 3}
+  tier: 0
+  buyPrice: 8
+  sellPrice: 4
   statBonuses:
+  - statType: 7
+    modifierType: 1
+    value: 0.04
   - statType: 10
-    modifierType: 0
-    value: 0.75
+    modifierType: 1
+    value: -0.02

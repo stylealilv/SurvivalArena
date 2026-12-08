@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -24,6 +23,13 @@ public class CharacterStats : MonoBehaviour
 
     private const float MAX_PICKUP_RANGE = 3f;
     private const float MAX_ITEM_PRICE_DISCOUNT = 0.3f;
+
+    // STAT LIMITS (Trần chỉ số cứng)
+    private const float MAX_ATTACK_SPEED = 1.2f;
+    private const float MAX_CRIT_DAMAGE = 2.5f;
+    private const float MAX_CRIT_CHANCE = 0.8f;
+    private const float MAX_DODGE_CHANCE = 0.6f;
+    private const float MAX_MOVE_SPEED_MULTIPLIER = 1.5f;
 
     // Base Stats
     private float baseMaxHP;
@@ -156,14 +162,6 @@ public class CharacterStats : MonoBehaviour
         // Reset Modifier
         modifiers.Clear();
 
-        Debug.Log(
-            $"INITIALIZE | Object: {gameObject.name} | " +
-            $"Character: {characterData.characterName} | " +
-            $"Base HP: {baseMaxHP} | " +
-            $"Base Move Speed: {baseMoveSpeed}",
-            this
-        );
-
         RecalculateFinalStats();
 
         health.SetMaxHP(MaxHP);
@@ -171,10 +169,6 @@ public class CharacterStats : MonoBehaviour
 
         classHandler.Initialize(characterData);
         weaponInventory.Initialize(characterData);
-
-        Debug.Log(
-            $"Character initialized: {characterData.characterName}"
-        );
     }
 
     // =========================================
@@ -188,7 +182,7 @@ public class CharacterStats : MonoBehaviour
     )
     {
         flatBonus = 0f;
-        percentMultiplier = 1f;
+        float totalPercentBonus = 0f;
 
         foreach (StatModifier modifier in modifiers)
         {
@@ -201,12 +195,12 @@ public class CharacterStats : MonoBehaviour
             }
             else if (modifier.modifierType == StatModifierType.Percent)
             {
-                float multiplier =
-                    Mathf.Max(0f, 1f + modifier.value);
-
-                percentMultiplier *= multiplier;
+                totalPercentBonus += modifier.value;
             }
         }
+
+        // Cộng dồn % tuyến tính chống powercreep lãi kép
+        percentMultiplier = Mathf.Max(0.01f, 1f + totalPercentBonus);
     }
 
     private float CalculateStat(
@@ -216,9 +210,7 @@ public class CharacterStats : MonoBehaviour
         float percentMultiplier
     )
     {
-        return
-            (baseValue + growthValue + flatBonus)
-            * percentMultiplier;
+        return (baseValue + growthValue + flatBonus) * percentMultiplier;
     }
 
     private float CalculateItemPriceDiscount()
@@ -290,33 +282,29 @@ public class CharacterStats : MonoBehaviour
             percentMultiplier
         );
 
-        Debug.Log(
-            $"MAX HP DEBUG | " +
-            $"Base: {baseMaxHP} | " +
-            $"Growth: {growthMaxHP} | " +
-            $"Flat: {flat} | " +
-            $"Multiplier: {percentMultiplier} | " +
-            $"Calculated: {calculatedMaxHP}",
-            this
-        );
-
         MaxHP = Mathf.Max(1f, calculatedMaxHP);
 
-        // Move Speed
+        // Move Speed (MAX 150% tốc độ gốc)
         GetModifierTotals(
             StatType.MoveSpeed,
             out flat,
             out percentMultiplier
         );
 
-        MoveSpeed = Mathf.Max(
-            0f,
+        float clampedMoveMultiplier = Mathf.Min(
+            percentMultiplier,
+            MAX_MOVE_SPEED_MULTIPLIER
+        );
+
+        MoveSpeed = Mathf.Clamp(
             CalculateStat(
                 baseMoveSpeed,
                 growthMoveSpeed,
                 flat,
-                percentMultiplier
-            )
+                clampedMoveMultiplier
+            ),
+            0.5f,
+            Mathf.Max(0.5f, baseMoveSpeed * MAX_MOVE_SPEED_MULTIPLIER)
         );
 
         // Character Damage
@@ -333,21 +321,22 @@ public class CharacterStats : MonoBehaviour
 
         DamagePercentMultiplier = percentMultiplier;
 
-        // Attack Speed
+        // Attack Speed (MAX 120%)
         GetModifierTotals(
             StatType.AttackSpeed,
             out flat,
             out percentMultiplier
         );
 
-        AttackSpeedMultiplier = Mathf.Max(
-            0.01f,
+        AttackSpeedMultiplier = Mathf.Clamp(
             CalculateStat(
                 baseAttackSpeed,
                 growthAttackSpeed,
                 flat,
                 percentMultiplier
-            )
+            ),
+            0.1f,
+            MAX_ATTACK_SPEED
         );
 
         // Character Range Bonus
@@ -367,10 +356,7 @@ public class CharacterStats : MonoBehaviour
             out percentMultiplier
         );
 
-        HPRegeneration = Mathf.Max(
-            0f,
-            CalculateStat(0f, 0f, flat, percentMultiplier)
-        );
+        HPRegeneration = CalculateStat(0f, 0f, flat, percentMultiplier);
 
         // Armor
         GetModifierTotals(
@@ -379,20 +365,19 @@ public class CharacterStats : MonoBehaviour
             out percentMultiplier
         );
 
-        Armor = Mathf.Max(
-            0f,
-            CalculateStat(0f, 0f, flat, percentMultiplier)
-        );
+        Armor = CalculateStat(0f, 0f, flat, percentMultiplier);
 
-        // Dodge
+        // Dodge Chance (MAX 60%)
         GetModifierTotals(
             StatType.Dodge,
             out flat,
             out percentMultiplier
         );
 
-        DodgeChance = Mathf.Clamp01(
-            CalculateStat(0f, 0f, flat, percentMultiplier)
+        DodgeChance = Mathf.Clamp(
+            CalculateStat(0f, 0f, flat, percentMultiplier),
+            0f,
+            MAX_DODGE_CHANCE
         );
 
         // Pickup Range
@@ -413,37 +398,40 @@ public class CharacterStats : MonoBehaviour
             MAX_PICKUP_RANGE
         );
 
-        // Critical Chance
+        // Critical Chance (MAX 80%)
         GetModifierTotals(
             StatType.CritChance,
             out flat,
             out percentMultiplier
         );
 
-        CritChance = Mathf.Clamp01(
+        CritChance = Mathf.Clamp(
             CalculateStat(
                 baseCritChance,
                 0f,
                 flat,
                 percentMultiplier
-            )
+            ),
+            0f,
+            MAX_CRIT_CHANCE
         );
 
-        // Critical Damage
+        // Critical Damage (MAX 250%)
         GetModifierTotals(
             StatType.CritDamage,
             out flat,
             out percentMultiplier
         );
 
-        CritDamageMultiplier = Mathf.Max(
-            1f,
+        CritDamageMultiplier = Mathf.Clamp(
             CalculateStat(
                 baseCritDamage,
                 0f,
                 flat,
                 percentMultiplier
-            )
+            ),
+            1f,
+            MAX_CRIT_DAMAGE
         );
 
         // Luck
@@ -464,7 +452,10 @@ public class CharacterStats : MonoBehaviour
         // XP Gain
         XPGain = CalculateXPGain();
 
-        // Update Consumers
+        // =====================================
+        // UPDATE CONSUMERS
+        // =====================================
+
         if (health != null && health.MaxHP > 0f)
         {
             health.UpdateMaxHP(MaxHP);
@@ -504,30 +495,8 @@ public class CharacterStats : MonoBehaviour
             return;
         }
 
-        Debug.Log(
-            $"ADD MODIFIER | Object: {gameObject.name} | " +
-            $"Character: {(characterData != null ? characterData.characterName : "NULL")} | " +
-            $"Base HP: {baseMaxHP} | " +
-            $"Base Move Speed: {baseMoveSpeed}",
-            this
-        );
-
         modifiers.Add(modifier);
-
         RecalculateFinalStats();
-
-        Debug.Log(
-            $"SAU RECALCULATE | " +
-            $"MaxHP: {MaxHP} | " +
-            $"HP Regen: {HPRegeneration}",
-            this
-        );
-
-        Debug.Log(
-            $"Đã thêm Modifier: {modifier.statType} | " +
-            $"{modifier.modifierType} | {modifier.value}",
-            this
-        );
     }
 
     public void RemoveModifiersBySource(string sourceId)
@@ -547,10 +516,6 @@ public class CharacterStats : MonoBehaviour
         if (removedCount > 0)
         {
             RecalculateFinalStats();
-
-            Debug.Log(
-                $"Đã gỡ {removedCount} Modifier từ nguồn: {sourceId}"
-            );
         }
     }
 
@@ -579,21 +544,5 @@ public class CharacterStats : MonoBehaviour
         {
             weaponInventory.SetWeaponLevel(currentLevel);
         }
-
-        Debug.Log(
-            $"Character Level: {currentLevel} | " +
-            $"Weapon Level: {currentLevel} | " +
-            $"HP: {MaxHP} | " +
-            $"Move Speed: {MoveSpeed} | " +
-            $"Pickup Range: {PickupRange} | " +
-            $"Crit Chance: {CritChance * 100f}% | " +
-            $"Crit Damage: {CritDamageMultiplier * 100f}% | " +
-            $"Luck: {Luck} | " +
-            $"Item Price Discount: {ItemPrice * 100f}% | " +
-            $"XP Gain: {XPGain * 100f}% | " +
-            $"Character Damage Flat: {DamageFlat} | " +
-            $"Damage Multiplier: {DamagePercentMultiplier} | " +
-            $"Attack Speed Multiplier: {AttackSpeedMultiplier}"
-        );
     }
 }

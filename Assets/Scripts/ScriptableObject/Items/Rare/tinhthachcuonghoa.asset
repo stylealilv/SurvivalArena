@@ -10,14 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: matung
+  m_Name: tinhthachcuonghoa
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "M\u1EAFt \u01AFng"
-  icon: {fileID: 7006875741713795399, guid: 1f38605ef2af8e04c97558d8712fa900, type: 3}
+  itemName: "Tinh Th\u1EA1ch C\u01B0\u1EDDng H\xF3a"
+  icon: {fileID: 7631857269866644072, guid: 355d7a06cb177a8438d086c20af6e6ee, type: 3}
   tier: 2
-  buyPrice: 14
+  buyPrice: 50
   sellPrice: 7
   statBonuses:
-  - statType: 8
+  - statType: 6
     modifierType: 0
-    value: 0.05
+    value: 10
+  - statType: 7
+    modifierType: 1
+    value: 0.1

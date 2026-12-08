@@ -10,14 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: giapvaisat
+  m_Name: thitkhoquannhu
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: "Gi\xE1p Vai S\u1EAFt"
-  icon: {fileID: -8334878579237721841, guid: a7643331a273e654ebe8d9dcc448add1, type: 3}
-  tier: 1
-  buyPrice: 11
-  sellPrice: 5
+  itemName: "Th\u1ECBt kh\xF4 qu\xE2n nhu"
+  icon: {fileID: 6033678446893411637, guid: 218e38d6006726f4993a9408ef6434aa, type: 3}
+  tier: 0
+  buyPrice: 8
+  sellPrice: 4
   statBonuses:
+  - statType: 0
+    modifierType: 0
+    value: 8
   - statType: 2
     modifierType: 0
-    value: 1
+    value: -1

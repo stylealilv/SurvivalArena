@@ -16,25 +16,26 @@ MonoBehaviour:
   spawnEntries:
   - enemyPrefab: {fileID: 3992630107493626735, guid: 6ad488aeef91ff44b892d7580fd43bfb, type: 3}
     enemyData: {fileID: 11400000, guid: 77add1228b3d5804b896bf84215fbcb0, type: 2}
-    spawnInterval: 1
-    initialDelay: 0
-    maxSpawnCount: 100
-  - enemyPrefab: {fileID: 4619938463157928410, guid: e399e3dae81a49f40bc0b3df7c5f72ab, type: 3}
-    enemyData: {fileID: 11400000, guid: a4799cab01312fe40ba2bd21894e57e5, type: 2}
-    spawnInterval: 1
+    spawnInterval: 1.5
     initialDelay: 0
     maxSpawnCount: 50
+  - enemyPrefab: {fileID: 4619938463157928410, guid: e399e3dae81a49f40bc0b3df7c5f72ab, type: 3}
+    enemyData: {fileID: 11400000, guid: a4799cab01312fe40ba2bd21894e57e5, type: 2}
+    spawnInterval: 2.8
+    initialDelay: 0
+    maxSpawnCount: 28
   - enemyPrefab: {fileID: 3388157232980563047, guid: fce4e28eb190de24d9bb21ce264ac311, type: 3}
     enemyData: {fileID: 11400000, guid: fdbbfabdf9301f5429f08cf186fcf138, type: 2}
-    spawnInterval: 1
-    initialDelay: 2
-    maxSpawnCount: 60
+    spawnInterval: 4.5
+    initialDelay: 5
+    maxSpawnCount: 9
   - enemyPrefab: {fileID: 4303015080168270013, guid: 3db9f789447999e4191fd8f07c6c5d72, type: 3}
     enemyData: {fileID: 11400000, guid: bdac4dd6ec8c00b4186aaf5c31b7d47b, type: 2}
-    spawnInterval: 1
-    initialDelay: 2
-    maxSpawnCount: 13
+    spawnInterval: 8
+    initialDelay: 20
+    maxSpawnCount: 3
   hasBoss: 0
   bossEnemyPrefab: {fileID: 0}
   bossEnemyData: {fileID: 0}
   bossSpawnDelay: 10
+  enemyHPMultiplier: 1.5

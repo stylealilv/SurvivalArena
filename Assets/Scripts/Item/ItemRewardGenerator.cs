@@ -52,7 +52,6 @@ public class ItemRewardGenerator : MonoBehaviour
         {
             if (roll < 75) return ItemTier.Common;
             if (roll < 97) return ItemTier.Uncommon;
-            return ItemTier.Rare;
         }
 
         // Wave 3 - 6: Common 55%, Uncommon 30%, Rare 15% (Chưa có Epic/Legendary)

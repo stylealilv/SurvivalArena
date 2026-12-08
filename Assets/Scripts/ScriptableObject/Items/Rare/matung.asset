@@ -10,14 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d478149e2efd4c848aa9cd9a0cf0c426, type: 3}
-  m_Name: nhiepniem
+  m_Name: matung
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemName: nhipniem
-  icon: {fileID: -1105258272588147086, guid: 7df3cd4b4a330764bb4349180002cf39, type: 3}
-  tier: 1
-  buyPrice: 11
-  sellPrice: 5
+  itemName: "M\u1EAFt \u01AFng"
+  icon: {fileID: 7006875741713795399, guid: 1f38605ef2af8e04c97558d8712fa900, type: 3}
+  tier: 2
+  buyPrice: 60
+  sellPrice: 30
   statBonuses:
-  - statType: 7
+  - statType: 13
     modifierType: 1
-    value: 0.11
+    value: 0.15
+  - statType: 0
+    modifierType: 0
+    value: -12
+  - statType: 6
+    modifierType: 0
+    value: 8
