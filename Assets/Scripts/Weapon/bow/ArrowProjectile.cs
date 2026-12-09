@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Collider2D))]
@@ -119,8 +118,8 @@ public class ArrowProjectile : MonoBehaviour
             out isCritical
         );
 
-        // Gây sát thương.
-        enemy.TakeDamage(finalDamage);
+        // Gây sát thương kèm trạng thái chí mạng.
+        enemy.TakeDamage(finalDamage, isCritical);
 
         Debug.Log(
             $"Arrow gây {finalDamage} Damage | " +

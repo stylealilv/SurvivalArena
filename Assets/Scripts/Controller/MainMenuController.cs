@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -21,6 +20,7 @@ public class MainMenuController : MonoBehaviour
 
     private void Start()
     {
+        GameSaveSystem.ForceReloadFromDisk();
         UpdateResumeButton();
 
         if (optionPanel != null)
@@ -45,43 +45,25 @@ public class MainMenuController : MonoBehaviour
         // New Game sẽ cần hiện Tutorial.
         GameSession.Instance.SetTutorialPending(true);
 
-        GameSaveSystem.SetPendingWave(1);
-
         LoadScene(characterSelectionSceneName);
     }
 
     public void ResumeGame()
     {
-        if (!GameSaveSystem.HasSavedProgress)
+        GameSaveSystem.ForceReloadFromDisk();
+
+        if (!CanResumeGame())
         {
-            Debug.LogWarning("Không có tiến trình để Resume!");
+            Debug.LogWarning("Không có tiến trình hợp lệ để Resume!");
             UpdateResumeButton();
-            return;
-        }
-
-        if (GameSession.Instance == null)
-        {
-            Debug.LogError("GameSession không tồn tại!");
-            return;
-        }
-
-        if (GameSession.Instance.SelectedCharacter == null)
-        {
-            Debug.LogError(
-                "Không khôi phục được nhân vật đã lưu. Không thể Resume!"
-            );
             return;
         }
 
         // Resume sẽ không hiện Tutorial.
         GameSession.Instance.SetTutorialPending(false);
 
-        int savedWave = GameSaveSystem.SavedWave;
-
-        GameSaveSystem.SetPendingWave(savedWave);
-
         Debug.Log(
-            "Resume từ Wave " + savedWave +
+            "Resume từ Wave " + GameSaveSystem.SavedWave +
             " với nhân vật " +
             GameSession.Instance.SelectedCharacter.characterName
         );
@@ -126,13 +108,18 @@ public class MainMenuController : MonoBehaviour
         SceneManager.LoadScene(sceneName);
     }
 
+    private bool CanResumeGame()
+    {
+        return GameSaveSystem.HasSavedProgress &&
+               GameSession.Instance != null &&
+               GameSession.Instance.SelectedCharacter != null;
+    }
+
     private void UpdateResumeButton()
     {
         if (resumeButton == null)
             return;
 
-        resumeButton.gameObject.SetActive(
-            GameSaveSystem.HasSavedProgress
-        );
+        resumeButton.gameObject.SetActive(CanResumeGame());
     }
 }

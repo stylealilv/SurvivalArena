@@ -43,4 +43,4 @@ MonoBehaviour:
   bossEnemyPrefab: {fileID: 3448877424800732643, guid: 507f323b973aab640b13d6ba439cc278, type: 3}
   bossEnemyData: {fileID: 11400000, guid: 6bb72f93976a5164f8da20175b80a622, type: 2}
   bossSpawnDelay: 3
-  enemyHPMultiplier: 3.7
+  enemyHPMultiplier: 4.2

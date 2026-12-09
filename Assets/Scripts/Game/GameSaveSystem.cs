@@ -1,38 +1,123 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 public static class GameSaveSystem
 {
-    private const string SAVED_WAVE_KEY = "SavedWave";
-    private const string PENDING_WAVE_KEY = "PendingWave";
-    private const string HAS_SAVED_RUN_STATE_KEY = "HasSavedRunState";
-    private const string SAVED_GOLD_KEY = "SavedGold";
-    private const string SAVED_LEVEL_KEY = "SavedLevel";
-    private const string SAVED_EXP_KEY = "SavedCurrentExp";
-    private const string SAVED_ITEMS_KEY = "SavedItemNames";
+    [Serializable]
+    private class RunSaveData
+    {
+        public int savedWave = 1;
+        public bool hasSavedRunState = false;
+        public int savedGold = 0;
+        public int savedLevel = 1;
+        public int savedCurrentExp = 0;
+        public List<string> savedItemNames = new List<string>();
+        public string savedCharacterName = string.Empty;
+    }
 
     private static readonly List<ItemData> cachedSavedItems = new List<ItemData>();
+    private static RunSaveData cachedData;
 
-    public static bool HasSavedProgress => PlayerPrefs.HasKey(SAVED_WAVE_KEY);
-    public static int SavedWave => PlayerPrefs.GetInt(SAVED_WAVE_KEY, 1);
+    // Lưu ngay bên cạnh file chạy của bản Build (xóa thư mục game = xóa sạch save cũ)
+    private static string SaveFilePath
+    {
+        get
+        {
+#if UNITY_EDITOR
+            return Path.Combine(Application.dataPath, "../EditorSaveData.json");
+#else
+            return Path.Combine(Application.dataPath, "RunSaveData.json");
+#endif
+        }
+    }
 
-    public static bool HasSavedRunState => PlayerPrefs.GetInt(HAS_SAVED_RUN_STATE_KEY, 0) == 1;
-    public static int SavedGold => PlayerPrefs.GetInt(SAVED_GOLD_KEY, 0);
-    public static int SavedLevel => PlayerPrefs.GetInt(SAVED_LEVEL_KEY, 1);
-    public static int SavedCurrentExp => PlayerPrefs.GetInt(SAVED_EXP_KEY, 0);
+    private static RunSaveData Data
+    {
+        get
+        {
+            if (cachedData == null)
+            {
+                LoadFromDisk();
+            }
+            return cachedData;
+        }
+    }
+
+    public static void ForceReloadFromDisk()
+    {
+        cachedData = null;
+        LoadFromDisk();
+    }
+
+    private static void LoadFromDisk()
+    {
+        try
+        {
+            if (File.Exists(SaveFilePath))
+            {
+                string json = File.ReadAllText(SaveFilePath);
+                if (!string.IsNullOrEmpty(json))
+                {
+                    cachedData = JsonUtility.FromJson<RunSaveData>(json);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[GameSaveSystem] Lỗi đọc file save: {e.Message}");
+        }
+
+        if (cachedData == null)
+        {
+            cachedData = new RunSaveData();
+        }
+    }
+
+    private static void SaveToDisk()
+    {
+        try
+        {
+            string json = JsonUtility.ToJson(Data, true);
+            File.WriteAllText(SaveFilePath, json);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[GameSaveSystem] Lỗi ghi file save: {e.Message}");
+        }
+    }
+
+    public static bool HasSavedProgress
+    {
+        get
+        {
+            if (!File.Exists(SaveFilePath))
+                return false;
+
+            return Data.hasSavedRunState && Data.savedWave >= 1;
+        }
+    }
+
+    public static int SavedWave => Mathf.Max(1, Data.savedWave);
+    public static bool HasSavedRunState => HasSavedProgress;
+    public static int SavedGold => Mathf.Max(0, Data.savedGold);
+    public static int SavedLevel => Mathf.Max(1, Data.savedLevel);
+    public static int SavedCurrentExp => Mathf.Max(0, Data.savedCurrentExp);
     public static IReadOnlyList<ItemData> SavedItems => cachedSavedItems;
+
+    public static string GetSavedCharacterName()
+    {
+        return Data.savedCharacterName;
+    }
 
     public static void SaveWave(int waveNumber)
     {
-        waveNumber = Mathf.Max(1, waveNumber);
-
-        PlayerPrefs.SetInt(SAVED_WAVE_KEY, waveNumber);
-        PlayerPrefs.Save();
-
-        Debug.Log($"Đã lưu tiến trình tại Wave {waveNumber}");
+        Data.savedWave = Mathf.Max(1, waveNumber);
+        Data.hasSavedRunState = true;
+        SaveToDisk();
     }
 
-    // Lưu toàn bộ tiến trình trận đấu (Wave + Gold + Level/EXP + Items)
     public static void SaveRunProgress(
         int waveNumber,
         int gold,
@@ -40,16 +125,19 @@ public static class GameSaveSystem
         int currentExp,
         IReadOnlyList<OwnedItemInstance> ownedItems)
     {
-        waveNumber = Mathf.Max(1, waveNumber);
+        Data.savedWave = Mathf.Max(1, waveNumber);
+        Data.hasSavedRunState = true;
+        Data.savedGold = Mathf.Max(0, gold);
+        Data.savedLevel = Mathf.Max(1, level);
+        Data.savedCurrentExp = Mathf.Max(0, currentExp);
 
-        PlayerPrefs.SetInt(SAVED_WAVE_KEY, waveNumber);
-        PlayerPrefs.SetInt(HAS_SAVED_RUN_STATE_KEY, 1);
-        PlayerPrefs.SetInt(SAVED_GOLD_KEY, Mathf.Max(0, gold));
-        PlayerPrefs.SetInt(SAVED_LEVEL_KEY, Mathf.Max(1, level));
-        PlayerPrefs.SetInt(SAVED_EXP_KEY, Mathf.Max(0, currentExp));
+        if (GameSession.Instance != null && GameSession.Instance.SelectedCharacter != null)
+        {
+            Data.savedCharacterName = GameSession.Instance.SelectedCharacter.characterName;
+        }
 
         cachedSavedItems.Clear();
-        List<string> itemNames = new List<string>();
+        Data.savedItemNames.Clear();
 
         if (ownedItems != null)
         {
@@ -58,57 +146,61 @@ public static class GameSaveSystem
                 if (instance != null && instance.ItemData != null)
                 {
                     cachedSavedItems.Add(instance.ItemData);
-                    itemNames.Add(instance.ItemData.name);
+                    Data.savedItemNames.Add(instance.ItemData.name);
                 }
             }
         }
 
-        PlayerPrefs.SetString(SAVED_ITEMS_KEY, string.Join("|", itemNames));
-        PlayerPrefs.Save();
+        SaveToDisk();
 
-        Debug.Log($"Đã lưu toàn bộ tiến trình: Wave {waveNumber} | Gold: {gold} | Lv.{level} | Items: {cachedSavedItems.Count}");
+        Debug.Log(
+            $"[GameSaveSystem] Đã lưu thành công vào {SaveFilePath}: Wave {Data.savedWave} | " +
+            $"Lv.{Data.savedLevel} | EXP: {Data.savedCurrentExp} | " +
+            $"Gold: {Data.savedGold} | Items: {Data.savedItemNames.Count}"
+        );
     }
 
     public static string[] GetSavedItemAssetNames()
     {
-        string raw = PlayerPrefs.GetString(SAVED_ITEMS_KEY, "");
-        if (string.IsNullOrEmpty(raw))
-            return System.Array.Empty<string>();
+        if (Data.savedItemNames == null || Data.savedItemNames.Count == 0)
+            return Array.Empty<string>();
 
-        return raw.Split('|');
+        return Data.savedItemNames.ToArray();
     }
 
     public static void ClearProgress()
     {
-        PlayerPrefs.DeleteKey(SAVED_WAVE_KEY);
-        PlayerPrefs.DeleteKey(PENDING_WAVE_KEY);
-        PlayerPrefs.DeleteKey(HAS_SAVED_RUN_STATE_KEY);
-        PlayerPrefs.DeleteKey(SAVED_GOLD_KEY);
-        PlayerPrefs.DeleteKey(SAVED_LEVEL_KEY);
-        PlayerPrefs.DeleteKey(SAVED_EXP_KEY);
-        PlayerPrefs.DeleteKey(SAVED_ITEMS_KEY);
-        PlayerPrefs.Save();
-
+        cachedData = new RunSaveData();
         cachedSavedItems.Clear();
 
-        Debug.Log("Đã xóa tiến trình cũ.");
+        try
+        {
+            if (File.Exists(SaveFilePath))
+            {
+                File.Delete(SaveFilePath);
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[GameSaveSystem] Không thể xóa file save: {e.Message}");
+        }
+
+        Debug.Log("[GameSaveSystem] Đã xóa file save.");
     }
 
+    // Giữ lại 2 hàm này để tương thích nếu có script khác gọi tới
     public static void SetPendingWave(int waveNumber)
     {
-        waveNumber = Mathf.Max(1, waveNumber);
+        if (waveNumber <= 1)
+            return;
 
-        PlayerPrefs.SetInt(PENDING_WAVE_KEY, waveNumber);
-        PlayerPrefs.Save();
+        Data.savedWave = waveNumber;
+        Data.hasSavedRunState = true;
+        SaveToDisk();
     }
 
     public static int ConsumePendingWave()
     {
-        int waveNumber = PlayerPrefs.GetInt(PENDING_WAVE_KEY, 1);
-
-        PlayerPrefs.DeleteKey(PENDING_WAVE_KEY);
-        PlayerPrefs.Save();
-
-        return Mathf.Max(1, waveNumber);
+        return HasSavedProgress ? SavedWave : 1;
     }
 }

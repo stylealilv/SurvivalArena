@@ -1,5 +1,4 @@
-﻿
-using UnityEngine;
+﻿using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(Collider2D))]
@@ -69,7 +68,6 @@ public class MagicProjectile : MonoBehaviour
 
         float distance = speed * Time.fixedDeltaTime;
 
-        // Kiểm tra va chạm trên toàn bộ quãng đường sắp di chuyển.
         if (CheckEnemyAlongPath(distance))
             return;
 
@@ -121,7 +119,6 @@ public class MagicProjectile : MonoBehaviour
 
     private bool CheckEnemyAlongPath(float distance)
     {
-        // Kiểm tra Enemy đang chồng lên vị trí hiện tại.
         Collider2D[] overlappingEnemies =
             Physics2D.OverlapCircleAll(
                 rb.position,
@@ -139,7 +136,6 @@ public class MagicProjectile : MonoBehaviour
             }
         }
 
-        // Quét va chạm trên đoạn đường sắp di chuyển.
         RaycastHit2D[] hits = Physics2D.CircleCastAll(
             rb.position,
             GetCastRadius(),
@@ -157,7 +153,6 @@ public class MagicProjectile : MonoBehaviour
             if (enemy == null)
                 continue;
 
-            // Đưa projectile đến vị trí va chạm.
             rb.position = hit.centroid;
 
             Explode();
@@ -241,13 +236,7 @@ public class MagicProjectile : MonoBehaviour
                 out isCritical
             );
 
-            enemy.TakeDamage(finalDamage);
-
-            Debug.Log(
-                $"Magic Book gây {finalDamage} Damage | " +
-                $"Critical: {isCritical}",
-                enemy
-            );
+            enemy.TakeDamage(finalDamage, isCritical);
         }
 
         Destroy(gameObject);

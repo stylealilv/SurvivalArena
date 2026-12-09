@@ -77,14 +77,17 @@ public class BrotatoStatsPanelUI : MonoBehaviour
         while (characterStats == null)
         {
             characterStats =
-                FindFirstObjectByType<CharacterStats>();
+                FindAnyObjectByType<CharacterStats>();
 
             if (characterStats == null)
                 yield return null;
         }
 
-        weaponInventory =
-            characterStats.GetComponent<WeaponInventory>();
+        if (weaponInventory == null)
+        {
+            weaponInventory =
+                characterStats.GetComponent<WeaponInventory>();
+        }
 
         SubscribeEvents();
 
@@ -142,6 +145,12 @@ public class BrotatoStatsPanelUI : MonoBehaviour
             characterStats.Data == null)
             return;
 
+        if (weaponInventory == null)
+        {
+            weaponInventory =
+                characterStats.GetComponent<WeaponInventory>();
+        }
+
         foreach (StatRow row in statRows)
         {
             if (row == null || row.valueText == null)
@@ -169,7 +178,7 @@ public class BrotatoStatsPanelUI : MonoBehaviour
                 return FormatPercent(characterStats.DodgeChance);
 
             case StatId.Damage:
-                return FormatNumber(characterStats.DamageFlat);
+                return FormatNumber(CalculateDisplayFinalDamage());
 
             case StatId.AttackSpeed:
                 return FormatSignedPercent(
@@ -209,6 +218,20 @@ public class BrotatoStatsPanelUI : MonoBehaviour
             default:
                 return "--";
         }
+    }
+
+    private float CalculateDisplayFinalDamage()
+    {
+        if (weaponInventory != null &&
+            weaponInventory.EquippedWeaponInstance != null)
+        {
+            return weaponInventory.EquippedWeaponInstance.Damage;
+        }
+
+        return Mathf.Max(
+            0f,
+            characterStats.DamageFlat * characterStats.DamagePercentMultiplier
+        );
     }
 
     private float CalculateMoveSpeedBonus()

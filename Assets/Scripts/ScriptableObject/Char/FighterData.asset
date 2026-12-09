@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: FighterData
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterName: Fighter
-  description: "K\u1EF9 n\u0103ng \u0111\u1EB7c bi\u1EC7t: Ph\xF3ng dao g\u0103m xuy\xEAn qua nhi\u1EC1u k\u1EBB \u0111\u1ECBch\nStats ban \u0111\u1EA7u:\nMaxHP: 130\nDamage: 10\nCrit Chance: 5%\nCrit Damage: 100%\nMove Speed: 5"
+  description: "K\u1EF9 n\u0103ng \u0111\u1EB7c bi\u1EC7t: Ph\xF3ng dao g\u0103m xuy\xEAn qua nhi\u1EC1u k\u1EBB \u0111\u1ECBch\nStats ban \u0111\u1EA7u:\nMaxHP: 130\nDamage: 23\nCrit Chance: 5%\nCrit Damage: 150%\nMove Speed: 5"
   characterIcon: {fileID: 7359907864729012026, guid: a53acc812ed7f154bac1a18f949b0c2f, type: 3}
   characterSprite: {fileID: -6086044393419928071, guid: 10f3cacccb0c4c547be76836eba20664, type: 3}
   classType: 1
@@ -21,7 +21,7 @@ MonoBehaviour:
   moveSpeed: 5
   baseDamage: 10
   baseCritChance: 0.05
-  baseCritDamage: 1
+  baseCritDamage: 1.5
   basePickupRange: 0
   classGrowthData: {fileID: 11400000, guid: 7940ac1b7e69c4d4b90ae97e5c3ae589, type: 2}
   startingWeapon: {fileID: 11400000, guid: f2237c11ea58ebd42a11bc30d3ca4924, type: 2}

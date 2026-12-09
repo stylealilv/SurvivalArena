@@ -1,5 +1,4 @@
-﻿
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -328,7 +327,7 @@ public class DaggerWeapon : WeaponBase
                 out isCritical
             );
 
-            enemy.TakeDamage(finalDamage);
+            enemy.TakeDamage(finalDamage, isCritical);
 
             Debug.Log(
                 $"Dagger gây {finalDamage} Damage | " +

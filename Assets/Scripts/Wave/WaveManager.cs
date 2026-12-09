@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
 public class WaveManager : MonoBehaviour
@@ -35,10 +34,22 @@ public class WaveManager : MonoBehaviour
     [SerializeField]
     private ItemDatabase itemDatabase;
 
+    [Tooltip("Tự động lưu tiến trình định kỳ mỗi vài giây trong trận để chống mất save khi Alt+F4")]
+    [SerializeField]
+    private float autoSaveInterval = 2f;
+
     private int currentWaveIndex = -1;
     private float remainingTime;
+    private float autoSaveTimer;
 
     private WaveState currentState = WaveState.Idle;
+    private bool isRunFinished = false;
+    private bool isReadyToSave = false;
+    private bool hasStartedFromSave = false;
+
+    private PlayerResourceStorage cachedResourceStorage;
+    private PlayerItemInventory cachedItemInventory;
+    private CharacterStats cachedCharacterStats;
 
     public int CurrentWaveNumber => currentWaveIndex + 1;
     public float RemainingTime => remainingTime;
@@ -90,22 +101,69 @@ public class WaveManager : MonoBehaviour
 
     private void Start()
     {
+        isRunFinished = false;
+        isReadyToSave = false;
+        hasStartedFromSave = false;
+
         if (!startFirstWaveOnPlay)
             return;
 
-        int waveToStart = GameSaveSystem.ConsumePendingWave();
-        StartWaveAt(waveToStart);
+        GameSaveSystem.ForceReloadFromDisk();
+        int waveToStart = GameSaveSystem.HasSavedProgress ? GameSaveSystem.SavedWave : 1;
 
-        // Khôi phục lại Gold, Level/EXP và Items nếu đang Resume từ Main Menu
+        if (GameSaveSystem.HasSavedProgress && waveToStart > 1)
+        {
+            hasStartedFromSave = true;
+        }
+
+        StartWaveAt(waveToStart);
         StartCoroutine(RestoreSavedRunStateIfNeeded(waveToStart));
     }
 
     private void Update()
     {
+        if (isReadyToSave && !isRunFinished && CurrentWaveNumber >= 1)
+        {
+            autoSaveTimer += Time.unscaledDeltaTime;
+            if (autoSaveTimer >= autoSaveInterval)
+            {
+                autoSaveTimer = 0f;
+                SaveCurrentRunSnapshot();
+            }
+        }
+
         if (currentState != WaveState.Combat)
             return;
 
         UpdateWaveTimer();
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (isReadyToSave && !isRunFinished && CurrentWaveNumber >= 1)
+        {
+            SaveCurrentRunSnapshot();
+        }
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus && isReadyToSave && !isRunFinished && CurrentWaveNumber >= 1)
+        {
+            SaveCurrentRunSnapshot();
+        }
+    }
+
+    private void CachePlayerComponentsIfNeeded()
+    {
+        if (cachedResourceStorage == null)
+            cachedResourceStorage = FindAnyObjectByType<PlayerResourceStorage>();
+
+        if (cachedItemInventory == null)
+            cachedItemInventory = FindAnyObjectByType<PlayerItemInventory>();
+
+        if (cachedCharacterStats == null)
+            cachedCharacterStats = FindAnyObjectByType<CharacterStats>();
     }
 
     private void UpdateWaveTimer()
@@ -121,7 +179,15 @@ public class WaveManager : MonoBehaviour
 
     public void StartFirstWave()
     {
-        StartWaveAt(1);
+        // Chặn mọi script bên ngoài ép reset về Wave 1 nếu trận đấu vừa được Resume từ file save
+        if (hasStartedFromSave && CurrentWaveNumber > 1)
+        {
+            Debug.Log($"[WaveManager] Bỏ qua StartFirstWave() vì đang Resume tại Wave {CurrentWaveNumber}");
+            return;
+        }
+
+        int waveToStart = GameSaveSystem.HasSavedProgress ? GameSaveSystem.SavedWave : 1;
+        StartWaveAt(waveToStart);
     }
 
     public void StartWaveAt(int waveNumber)
@@ -157,6 +223,11 @@ public class WaveManager : MonoBehaviour
 
         currentWaveIndex++;
         StartCurrentWave();
+
+        if (isReadyToSave)
+        {
+            SaveCurrentRunSnapshot();
+        }
     }
 
     private void StartCurrentWave()
@@ -215,6 +286,11 @@ public class WaveManager : MonoBehaviour
 
         currentState = WaveState.Shop;
         OnShopStarted?.Invoke(CurrentWaveNumber);
+
+        if (isReadyToSave)
+        {
+            SaveCurrentRunSnapshot();
+        }
     }
 
     private void CompleteAllWaves()
@@ -225,73 +301,139 @@ public class WaveManager : MonoBehaviour
         currentState = WaveState.AllWavesCompleted;
         remainingTime = 0f;
 
+        MarkRunFinished();
+
         OnAllWavesCompleted?.Invoke();
+    }
+
+    public void MarkRunFinished()
+    {
+        isRunFinished = true;
+        isReadyToSave = false;
+        hasStartedFromSave = false;
+        GameSaveSystem.ClearProgress();
+    }
+
+    public void SaveCurrentRunSnapshot()
+    {
+        if (!isReadyToSave || isRunFinished || CurrentWaveNumber < 1)
+            return;
+
+        CachePlayerComponentsIfNeeded();
+
+        if (cachedResourceStorage == null && cachedCharacterStats == null && cachedItemInventory == null)
+            return;
+
+        int currentGold = cachedResourceStorage != null ? cachedResourceStorage.CurrentGold : GameSaveSystem.SavedGold;
+        int currentExp = cachedResourceStorage != null ? cachedResourceStorage.CurrentExperience : GameSaveSystem.SavedCurrentExp;
+        int currentLevel = cachedCharacterStats != null ? cachedCharacterStats.CurrentLevel : GameSaveSystem.SavedLevel;
+        IReadOnlyList<OwnedItemInstance> ownedItems = cachedItemInventory != null ? cachedItemInventory.OwnedItems : null;
+
+        GameSaveSystem.SaveRunProgress(
+            CurrentWaveNumber,
+            currentGold,
+            currentLevel,
+            currentExp,
+            ownedItems
+        );
     }
 
     private IEnumerator RestoreSavedRunStateIfNeeded(int waveToStart)
     {
+        // Đợi 1 frame để tất cả UI (WaveUI, StatsPanel) hoàn tất Start() và đăng ký sự kiện
         yield return null;
 
-        // Vào Wave 1 (chơi mới) -> xóa sạch dữ liệu lưu cũ
-        if (waveToStart <= 1)
-        {
-            GameSaveSystem.ClearProgress();
-            yield break;
-        }
-
-        if (!GameSaveSystem.HasSavedRunState)
-            yield break;
-
-        PlayerItemInventory itemInventory = FindFirstObjectByType<PlayerItemInventory>();
-        PlayerResourceStorage resourceStorage = FindFirstObjectByType<PlayerResourceStorage>();
+        CachePlayerComponentsIfNeeded();
 
         float timeout = 2f;
-        while (itemInventory == null && timeout > 0f)
+        while ((cachedItemInventory == null || cachedCharacterStats == null || cachedResourceStorage == null) && timeout > 0f)
         {
             timeout -= Time.unscaledDeltaTime;
             yield return null;
-            itemInventory = FindFirstObjectByType<PlayerItemInventory>();
-            resourceStorage = FindFirstObjectByType<PlayerResourceStorage>();
+            CachePlayerComponentsIfNeeded();
         }
 
-        if (itemInventory == null)
+        // Bắn lại sự kiện OnWaveStarted sau khi UI đã khởi tạo xong để đảm bảo HUD hiện đúng Wave 2, 3...
+        if (CurrentWaveData != null)
+        {
+            OnWaveTimerUpdated?.Invoke(remainingTime);
+            OnWaveStarted?.Invoke(CurrentWaveData, CurrentWaveNumber);
+        }
+
+        if (!GameSaveSystem.HasSavedRunState)
+        {
+            isReadyToSave = true;
+            SaveCurrentRunSnapshot();
             yield break;
-
-        // 1. Khôi phục Level & EXP
-        RestorePlayerLevelAndExp(
-            itemInventory.gameObject,
-            GameSaveSystem.SavedLevel,
-            GameSaveSystem.SavedCurrentExp
-        );
-
-        // 2. Khôi phục toàn bộ Item đã mua / mở rương
-        List<ItemData> itemsToRestore = GetItemsToRestore();
-        foreach (ItemData item in itemsToRestore)
-        {
-            if (item != null)
-                itemInventory.AddItem(item);
         }
 
-        // 3. Khôi phục lượng Gold đã lưu
-        if (resourceStorage != null)
+        if (cachedItemInventory != null && cachedCharacterStats != null)
         {
-            int diff = GameSaveSystem.SavedGold - resourceStorage.CurrentGold;
-            if (diff > 0)
-                resourceStorage.AddGold(diff);
-            else if (diff < 0)
-                resourceStorage.SpendGold(-diff);
+            // Tạm khóa ExperienceLevelSystem trong suốt quá trình nạp lại Level & EXP để tránh cộng trùng cấp (làm sai Damage)
+            ExperienceLevelSystem expSystem = FindAnyObjectByType<ExperienceLevelSystem>();
+            bool wasExpSystemEnabled = expSystem != null && expSystem.enabled;
+            if (expSystem != null)
+                expSystem.enabled = false;
+
+            // 1. Khôi phục đúng Level nhân vật & Vũ khí
+            int targetLevel = Mathf.Max(1, GameSaveSystem.SavedLevel);
+            while (cachedCharacterStats.CurrentLevel < targetLevel)
+            {
+                cachedCharacterStats.ApplyLevelGrowth();
+            }
+
+            WeaponInventory weaponInv = cachedCharacterStats.GetComponent<WeaponInventory>();
+            if (weaponInv != null)
+            {
+                weaponInv.SetWeaponLevel(cachedCharacterStats.CurrentLevel);
+            }
+
+            // 2. Khôi phục toàn bộ Item đã mua / mở rương (chỉ cộng nếu túi đồ đang trống để không bị nhân đôi)
+            if (cachedItemInventory.OwnedItems == null || cachedItemInventory.OwnedItems.Count == 0)
+            {
+                List<ItemData> itemsToRestore = GetItemsToRestore();
+                foreach (ItemData item in itemsToRestore)
+                {
+                    if (item != null)
+                    {
+                        cachedItemInventory.AddItem(item);
+                    }
+                }
+            }
+
+            // 3. Khôi phục Gold & EXP hiện tại
+            if (cachedResourceStorage != null)
+            {
+                int goldDiff = GameSaveSystem.SavedGold - cachedResourceStorage.CurrentGold;
+                if (goldDiff > 0)
+                    cachedResourceStorage.AddGold(goldDiff);
+                else if (goldDiff < 0)
+                    cachedResourceStorage.SpendGold(-goldDiff);
+
+                int expDiff = GameSaveSystem.SavedCurrentExp - cachedResourceStorage.CurrentExperience;
+                if (expDiff > 0)
+                    cachedResourceStorage.AddExperience(expDiff);
+                else if (expDiff < 0)
+                    cachedResourceStorage.SpendExperience(-expDiff);
+            }
+
+            // 4. Đồng bộ và hồi đầy máu theo MaxHP mới
+            CharacterHealth health = cachedItemInventory.GetComponent<CharacterHealth>();
+            if (health != null)
+            {
+                health.SetMaxHP(cachedCharacterStats.MaxHP);
+            }
+
+            // Đợi thêm 1 frame trước khi bật lại ExperienceLevelSystem để tránh sự kiện OnExperienceChanged kích hoạt LevelUp lần 2
+            yield return null;
+            if (expSystem != null && wasExpSystemEnabled)
+            {
+                expSystem.enabled = true;
+            }
         }
 
-        // 4. Hồi đầy máu theo MaxHP mới sau khi cộng lại Item & Level
-        CharacterHealth health = itemInventory.GetComponent<CharacterHealth>();
-        if (health != null)
-        {
-            var healMethod = typeof(CharacterHealth).GetMethod(
-                "Heal",
-                BindingFlags.Instance | BindingFlags.Public
-            );
-            healMethod?.Invoke(health, new object[] { 999999f });
-        }
+        isReadyToSave = true;
+        SaveCurrentRunSnapshot();
     }
 
     private List<ItemData> GetItemsToRestore()
@@ -309,6 +451,7 @@ public class WaveManager : MonoBehaviour
             foreach (string assetName in GameSaveSystem.GetSavedItemAssetNames())
             {
                 if (string.IsNullOrEmpty(assetName)) continue;
+
                 foreach (ItemData item in itemDatabase.AllItems)
                 {
                     if (item != null && item.name == assetName)
@@ -321,39 +464,5 @@ public class WaveManager : MonoBehaviour
         }
 
         return result;
-    }
-
-    private void RestorePlayerLevelAndExp(GameObject playerObj, int targetLevel, int targetExp)
-    {
-        foreach (MonoBehaviour mb in playerObj.GetComponents<MonoBehaviour>())
-        {
-            if (mb == null) continue;
-            var type = mb.GetType();
-
-            var restoreMethod = type.GetMethod("RestoreProgress", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                             ?? type.GetMethod("SetLevel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (restoreMethod != null)
-            {
-                var parameters = restoreMethod.GetParameters();
-                if (parameters.Length == 2) { restoreMethod.Invoke(mb, new object[] { targetLevel, targetExp }); return; }
-                if (parameters.Length == 1) { restoreMethod.Invoke(mb, new object[] { targetLevel }); return; }
-            }
-
-            var lvField = type.GetField("currentLevel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                       ?? type.GetField("level", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (lvField != null && lvField.FieldType == typeof(int))
-            {
-                lvField.SetValue(mb, targetLevel);
-
-                var expField = type.GetField("currentExp", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                            ?? type.GetField("currentEXP", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                expField?.SetValue(mb, targetExp);
-
-                var updateStats = type.GetMethod("UpdateLevelStats", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                               ?? type.GetMethod("NotifyExpChanged", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-                updateStats?.Invoke(mb, null);
-                return;
-            }
-        }
     }
 }
