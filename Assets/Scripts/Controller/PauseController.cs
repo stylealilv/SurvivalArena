@@ -12,11 +12,14 @@ public class PauseController : MonoBehaviour
     [SerializeField] private WaveManager waveManager;
     [SerializeField] private string mainMenuSceneName = "MainMenuScene";
 
+    private LosePanelUI losePanelUI; // Update
     private bool isPaused = false;
 
     private void Start()
     {
         Time.timeScale = 1f;
+
+        losePanelUI = FindFirstObjectByType<LosePanelUI>(); // Update
 
         if (pausePanel != null)
             pausePanel.SetActive(false);
@@ -38,8 +41,21 @@ public class PauseController : MonoBehaviour
         }
     }
 
+    // Update: Kiểm tra xem màn hình thua đã mở chưa để vô hiệu hóa Pause
+    private bool IsGameOver()
+    {
+        if (losePanelUI == null)
+            losePanelUI = FindFirstObjectByType<LosePanelUI>();
+
+        return losePanelUI != null && losePanelUI.IsShowingLosePanel;
+    }
+
     private void HandleEscapeKey()
     {
+        // Update: Không cho mở hoặc đóng Pause (tránh bật lại Time.timeScale = 1f) khi đã thua
+        if (IsGameOver())
+            return;
+
         if (isPaused && optionPanel != null && optionPanel.activeSelf)
         {
             CloseOption();
@@ -58,7 +74,7 @@ public class PauseController : MonoBehaviour
 
     public void PauseGame()
     {
-        if (isPaused)
+        if (isPaused || IsGameOver()) // Update
             return;
 
         isPaused = true;
@@ -76,6 +92,9 @@ public class PauseController : MonoBehaviour
 
     public void ResumeGame()
     {
+        if (IsGameOver()) // Update: Không cho ResumeGame bật lại Time.timeScale = 1f khi đã thua
+            return;
+
         isPaused = false;
         Time.timeScale = 1f;
 
@@ -85,7 +104,7 @@ public class PauseController : MonoBehaviour
 
     public void OpenOption()
     {
-        if (!isPaused)
+        if (!isPaused || IsGameOver()) // Update
             return;
 
         if (pauseContentPanel != null)

@@ -34,13 +34,8 @@ public class WaveManager : MonoBehaviour
     [SerializeField]
     private ItemDatabase itemDatabase;
 
-    [Tooltip("Tự động lưu tiến trình định kỳ mỗi vài giây trong trận để chống mất save khi Alt+F4")]
-    [SerializeField]
-    private float autoSaveInterval = 1f;
-
     private int currentWaveIndex = -1;
     private float remainingTime;
-    private float autoSaveTimer;
 
     private WaveState currentState = WaveState.Idle;
     private bool isRunFinished = false;
@@ -50,6 +45,7 @@ public class WaveManager : MonoBehaviour
     private PlayerResourceStorage cachedResourceStorage;
     private PlayerItemInventory cachedItemInventory;
     private CharacterStats cachedCharacterStats;
+    private CharacterHealth cachedCharacterHealth;
 
     public int CurrentWaveNumber => currentWaveIndex + 1;
     public float RemainingTime => remainingTime;
@@ -110,20 +106,23 @@ public class WaveManager : MonoBehaviour
         GameSaveSystem.ForceReloadFromDisk();
         int waveToStart = GameSaveSystem.HasSavedProgress ? GameSaveSystem.SavedWave : 1;
 
+        // Nếu bắt đầu mới từ Wave 1, mở khóa hệ thống lưu trữ
+        if (waveToStart <= 1 && !GameSaveSystem.HasSavedProgress)
+        {
+            GameSaveSystem.BeginNewRun();
+        }
+
         StartWaveAt(waveToStart);
         StartCoroutine(InitializeOrRestoreRunRoutine(waveToStart));
     }
 
     private void Update()
     {
-        if (isReadyToSave && !isRunFinished && CurrentWaveNumber >= 1)
+        // Update: Dự phòng kiểm tra máu nhân vật trực tiếp để xóa save ngay khoảnh khắc chết
+        if (!isRunFinished && cachedCharacterHealth != null && cachedCharacterHealth.IsDead)
         {
-            autoSaveTimer += Time.unscaledDeltaTime;
-            if (autoSaveTimer >= autoSaveInterval)
-            {
-                autoSaveTimer = 0f;
-                SaveCurrentRunSnapshot();
-            }
+            MarkRunFinished();
+            return;
         }
 
         if (currentState != WaveState.Combat)
@@ -137,22 +136,6 @@ public class WaveManager : MonoBehaviour
         UnsubscribeSaveEvents();
     }
 
-    private void OnApplicationQuit()
-    {
-        if (isReadyToSave && !isRunFinished && CurrentWaveNumber >= 1)
-        {
-            SaveCurrentRunSnapshot();
-        }
-    }
-
-    private void OnApplicationPause(bool pauseStatus)
-    {
-        if (pauseStatus && isReadyToSave && !isRunFinished && CurrentWaveNumber >= 1)
-        {
-            SaveCurrentRunSnapshot();
-        }
-    }
-
     private void CachePlayerComponentsIfNeeded()
     {
         if (cachedResourceStorage == null)
@@ -163,6 +146,9 @@ public class WaveManager : MonoBehaviour
 
         if (cachedCharacterStats == null)
             cachedCharacterStats = FindAnyObjectByType<CharacterStats>();
+
+        if (cachedCharacterHealth == null)
+            cachedCharacterHealth = FindAnyObjectByType<CharacterHealth>();
 
         SubscribeSaveEventsIfReady();
     }
@@ -175,20 +161,20 @@ public class WaveManager : MonoBehaviour
         if (cachedResourceStorage == null && cachedCharacterStats == null && cachedItemInventory == null)
             return;
 
+        // Update: Chỉ lưu tức thì khi mua đồ / tiêu vàng trong Shop (KHÔNG lưu giữa trận Combat)
         if (cachedResourceStorage != null)
         {
-            cachedResourceStorage.OnGoldChanged += HandleImmediateSaveTrigger;
-            cachedResourceStorage.OnExperienceChanged += HandleImmediateSaveTrigger;
-        }
-
-        if (cachedCharacterStats != null)
-        {
-            cachedCharacterStats.OnStatsChanged += SaveCurrentRunSnapshot;
+            cachedResourceStorage.OnGoldChanged += HandleShopSaveTrigger;
         }
 
         if (cachedItemInventory != null)
         {
-            cachedItemInventory.OnInventoryChanged += SaveCurrentRunSnapshot;
+            cachedItemInventory.OnInventoryChanged += HandleShopInventorySaveTrigger;
+        }
+
+        if (cachedCharacterHealth != null)
+        {
+            cachedCharacterHealth.OnDied += MarkRunFinished;
         }
 
         isEventSubscribed = true;
@@ -201,26 +187,36 @@ public class WaveManager : MonoBehaviour
 
         if (cachedResourceStorage != null)
         {
-            cachedResourceStorage.OnGoldChanged -= HandleImmediateSaveTrigger;
-            cachedResourceStorage.OnExperienceChanged -= HandleImmediateSaveTrigger;
-        }
-
-        if (cachedCharacterStats != null)
-        {
-            cachedCharacterStats.OnStatsChanged -= SaveCurrentRunSnapshot;
+            cachedResourceStorage.OnGoldChanged -= HandleShopSaveTrigger;
         }
 
         if (cachedItemInventory != null)
         {
-            cachedItemInventory.OnInventoryChanged -= SaveCurrentRunSnapshot;
+            cachedItemInventory.OnInventoryChanged -= HandleShopInventorySaveTrigger;
+        }
+
+        if (cachedCharacterHealth != null)
+        {
+            cachedCharacterHealth.OnDied -= MarkRunFinished;
         }
 
         isEventSubscribed = false;
     }
 
-    private void HandleImmediateSaveTrigger(int _)
+    private void HandleShopSaveTrigger(int _)
     {
-        SaveCurrentRunSnapshot();
+        if (currentState == WaveState.Shop)
+        {
+            SaveCurrentRunSnapshot();
+        }
+    }
+
+    private void HandleShopInventorySaveTrigger()
+    {
+        if (currentState == WaveState.Shop)
+        {
+            SaveCurrentRunSnapshot();
+        }
     }
 
     private void UpdateWaveTimer()
@@ -273,6 +269,7 @@ public class WaveManager : MonoBehaviour
         currentWaveIndex++;
         StartCurrentWave();
 
+        // Update: Lưu Checkpoint ngay tại thời điểm bắt đầu Wave mới (vàng/stats/items đầu Wave)
         if (isReadyToSave)
         {
             SaveCurrentRunSnapshot();
@@ -334,6 +331,7 @@ public class WaveManager : MonoBehaviour
         currentState = WaveState.Shop;
         OnShopStarted?.Invoke(CurrentWaveNumber);
 
+        // Update: Lưu Checkpoint khi vừa hoàn thành Wave và mở Shop
         if (isReadyToSave)
         {
             SaveCurrentRunSnapshot();
@@ -364,6 +362,12 @@ public class WaveManager : MonoBehaviour
     {
         if (!isReadyToSave || isRunFinished || CurrentWaveNumber < 1)
             return;
+
+        if (cachedCharacterHealth != null && cachedCharacterHealth.IsDead)
+        {
+            MarkRunFinished();
+            return;
+        }
 
         CachePlayerComponentsIfNeeded();
 
@@ -425,7 +429,7 @@ public class WaveManager : MonoBehaviour
                 }
             }
 
-            // 3. Khôi phục Gold & EXP hiện tại
+            // 3. Khôi phục Gold & EXP đầu Wave
             if (cachedResourceStorage != null)
             {
                 int goldDiff = GameSaveSystem.SavedGold - cachedResourceStorage.CurrentGold;
@@ -456,15 +460,18 @@ public class WaveManager : MonoBehaviour
             }
         }
 
-        // Bắn lại sự kiện OnWaveStarted lần cuối sau khi toàn bộ UI & nhân vật đã khởi tạo xong
         if (CurrentWaveData != null)
         {
             OnWaveTimerUpdated?.Invoke(remainingTime);
             OnWaveStarted?.Invoke(CurrentWaveData, CurrentWaveNumber);
         }
 
+        // Lưu Checkpoint ban đầu của Wave hiện tại (nếu chưa có save hoặc vừa load vào đầu Wave)
         isReadyToSave = true;
-        SaveCurrentRunSnapshot();
+        if (!GameSaveSystem.HasSavedRunState)
+        {
+            SaveCurrentRunSnapshot();
+        }
     }
 
     private List<ItemData> GetItemsToRestore()

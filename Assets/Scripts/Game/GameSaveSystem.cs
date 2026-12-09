@@ -20,6 +20,9 @@ public static class GameSaveSystem
     private static readonly List<ItemData> cachedSavedItems = new List<ItemData>();
     private static RunSaveData cachedData;
 
+    // Update: Cờ khóa cứng khi trận đấu đã kết thúc (Thua / Thắng), cấm mọi script ghi lại save
+    private static bool isRunTerminated = false;
+
     private static string SaveFilePath
     {
         get
@@ -50,6 +53,15 @@ public static class GameSaveSystem
         LoadFromDisk();
     }
 
+    // Update: Gọi khi bắt đầu lượt chơi mới (Start Game / Play Again) để mở khóa lưu trữ
+    public static void BeginNewRun()
+    {
+        isRunTerminated = false;
+        cachedData = new RunSaveData();
+        cachedSavedItems.Clear();
+        DeleteSaveFile();
+    }
+
     private static void LoadFromDisk()
     {
         try
@@ -76,6 +88,9 @@ public static class GameSaveSystem
 
     private static void SaveToDisk()
     {
+        if (isRunTerminated)
+            return;
+
         try
         {
             string json = JsonUtility.ToJson(Data, true);
@@ -87,11 +102,26 @@ public static class GameSaveSystem
         }
     }
 
+    private static void DeleteSaveFile()
+    {
+        try
+        {
+            if (File.Exists(SaveFilePath))
+            {
+                File.Delete(SaveFilePath);
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[GameSaveSystem] Không thể xóa file save: {e.Message}");
+        }
+    }
+
     public static bool HasSavedProgress
     {
         get
         {
-            if (!File.Exists(SaveFilePath))
+            if (isRunTerminated || !File.Exists(SaveFilePath))
                 return false;
 
             return Data.hasSavedRunState && Data.savedWave >= 1;
@@ -112,6 +142,8 @@ public static class GameSaveSystem
 
     public static void SaveWave(int waveNumber)
     {
+        if (isRunTerminated) return;
+
         Data.savedWave = Mathf.Max(Data.savedWave, Mathf.Max(1, waveNumber));
         Data.hasSavedRunState = true;
         SaveToDisk();
@@ -124,7 +156,8 @@ public static class GameSaveSystem
         int currentExp,
         IReadOnlyList<OwnedItemInstance> ownedItems)
     {
-        // Bảo vệ Wave & Level không bao giờ bị tụt ngược do race condition lúc tắt game
+        if (isRunTerminated) return;
+
         int safeWave = Mathf.Max(1, waveNumber);
         if (Data.hasSavedRunState && safeWave < Data.savedWave)
         {
@@ -148,7 +181,6 @@ public static class GameSaveSystem
             Data.savedCharacterName = GameSession.Instance.SelectedCharacter.characterName;
         }
 
-        // Chỉ cập nhật danh sách Item khi ownedItems != null (tránh bị xóa sạch khi component đã bị hủy lúc Alt+F4)
         if (ownedItems != null)
         {
             cachedSavedItems.Clear();
@@ -177,25 +209,15 @@ public static class GameSaveSystem
 
     public static void ClearProgress()
     {
+        isRunTerminated = true; // Update: Khóa cứng sau khi xóa để chống ghi đè lúc Alt+F4
         cachedData = new RunSaveData();
         cachedSavedItems.Clear();
-
-        try
-        {
-            if (File.Exists(SaveFilePath))
-            {
-                File.Delete(SaveFilePath);
-            }
-        }
-        catch (Exception e)
-        {
-            Debug.LogWarning($"[GameSaveSystem] Không thể xóa file save: {e.Message}");
-        }
+        DeleteSaveFile();
     }
 
     public static void SetPendingWave(int waveNumber)
     {
-        if (waveNumber <= 1)
+        if (isRunTerminated || waveNumber <= 1)
             return;
 
         Data.savedWave = waveNumber;

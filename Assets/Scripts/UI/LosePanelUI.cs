@@ -29,6 +29,9 @@ public class LosePanelUI : MonoBehaviour
     private CharacterHealth playerHealth;
     private bool isShowingLosePanel = false;
 
+    // Update: Thuộc tính công khai để PauseManager kiểm tra không cho mở/đóng Pause khi đã thua
+    public bool IsShowingLosePanel => isShowingLosePanel;
+
     private void Awake()
     {
         AutoFindReferencesIfMissing();
@@ -66,6 +69,12 @@ public class LosePanelUI : MonoBehaviour
         if (isShowingLosePanel || (losePanel != null && losePanel.activeSelf))
         {
             HideAllGameplayPanels();
+
+            // Update: Giữ cứng Time.timeScale = 0f, chống PauseMenu bật lại Time.timeScale = 1f khi bấm ESC
+            if (Time.timeScale != 0f)
+            {
+                Time.timeScale = 0f;
+            }
         }
     }
 
@@ -149,12 +158,29 @@ public class LosePanelUI : MonoBehaviour
         if (arenaWall != null)
             arenaWall.SetActive(false);
 
-        // Giữ Character(Clone) active để StatsPanel đọc được CharacterStats, chỉ ẩn hình ảnh
+        // Giữ Character(Clone) active để StatsPanel đọc được CharacterStats, nhưng tắt di chuyển, vũ khí và hình ảnh
         if (playerHealth != null)
         {
             foreach (SpriteRenderer sr in playerHealth.GetComponentsInChildren<SpriteRenderer>())
             {
                 sr.enabled = false;
+            }
+
+            // Update: Vô hiệu hóa điều khiển di chuyển và hệ thống vũ khí của nhân vật khi thua
+            CharacterMovement movement = playerHealth.GetComponent<CharacterMovement>();
+            if (movement != null) movement.enabled = false;
+
+            WeaponInventory weaponInventory = playerHealth.GetComponent<WeaponInventory>();
+            if (weaponInventory != null) weaponInventory.enabled = false;
+
+            foreach (MonoBehaviour weaponScript in playerHealth.GetComponentsInChildren<MonoBehaviour>())
+            {
+                if (weaponScript != null &&
+                    weaponScript != this &&
+                    weaponScript.GetType().Name.Contains("Weapon"))
+                {
+                    weaponScript.enabled = false;
+                }
             }
         }
 
@@ -179,6 +205,17 @@ public class LosePanelUI : MonoBehaviour
     private void HandlePlayerDied()
     {
         isShowingLosePanel = true;
+
+        WaveManager waveManager = FindFirstObjectByType<WaveManager>();
+        if (waveManager != null)
+        {
+            waveManager.MarkRunFinished();
+        }
+        else
+        {
+            GameSaveSystem.ClearProgress();
+        }
+
         AutoFindReferencesIfMissing();
         HideAllGameplayPanels();
         HideGameplayWorld();
@@ -199,6 +236,7 @@ public class LosePanelUI : MonoBehaviour
 
     public void BackToMainMenu()
     {
+        GameSaveSystem.ClearProgress();
         isShowingLosePanel = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene(mainMenuSceneName);
@@ -206,7 +244,7 @@ public class LosePanelUI : MonoBehaviour
 
     public void PlayAgain()
     {
-        GameSaveSystem.ClearProgress();
+        GameSaveSystem.BeginNewRun();
         isShowingLosePanel = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene(characterSelectionSceneName);
