@@ -32,6 +32,7 @@ public class MainMenuController : MonoBehaviour
 
     public void StartNewGame()
     {
+        // Xóa sạch file save cũ khi bắt đầu ván mới
         GameSaveSystem.ClearProgress();
 
         if (GameSession.Instance == null)
@@ -61,12 +62,6 @@ public class MainMenuController : MonoBehaviour
 
         // Resume sẽ không hiện Tutorial.
         GameSession.Instance.SetTutorialPending(false);
-
-        Debug.Log(
-            "Resume từ Wave " + GameSaveSystem.SavedWave +
-            " với nhân vật " +
-            GameSession.Instance.SelectedCharacter.characterName
-        );
 
         LoadScene(gameplaySceneName);
     }

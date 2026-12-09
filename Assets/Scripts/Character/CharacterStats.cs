@@ -375,7 +375,7 @@ public class CharacterStats : MonoBehaviour
         );
 
         DodgeChance = Mathf.Clamp(
-            CalculateStat(0f, 0f, flat, percentMultiplier),
+            CalculateStat(1f, 0f, flat, percentMultiplier) - 1f,
             0f,
             MAX_DODGE_CHANCE
         );
@@ -406,12 +406,7 @@ public class CharacterStats : MonoBehaviour
         );
 
         CritChance = Mathf.Clamp(
-            CalculateStat(
-                baseCritChance,
-                0f,
-                flat,
-                percentMultiplier
-            ),
+            baseCritChance + (CalculateStat(1f, 0f, flat, percentMultiplier) - 1f),
             0f,
             MAX_CRIT_CHANCE
         );
@@ -424,12 +419,7 @@ public class CharacterStats : MonoBehaviour
         );
 
         CritDamageMultiplier = Mathf.Clamp(
-            CalculateStat(
-                baseCritDamage,
-                0f,
-                flat,
-                percentMultiplier
-            ),
+            baseCritDamage + (CalculateStat(1f, 0f, flat, percentMultiplier) - 1f),
             1f,
             MAX_CRIT_DAMAGE
         );

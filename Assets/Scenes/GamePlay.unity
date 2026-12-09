@@ -5423,6 +5423,7 @@ MonoBehaviour:
   useFixedWaveMultiplier: 1
   hpGrowthPerWave: 0.15
   itemDatabase: {fileID: 11400000, guid: 24803e26f0ed1a347b412b29f7c8aab1, type: 2}
+  autoSaveInterval: 1
 --- !u!1 &322542594
 GameObject:
   m_ObjectHideFlags: 0
@@ -9813,6 +9814,7 @@ MonoBehaviour:
   useFixedWaveMultiplier: 1
   hpGrowthPerWave: 0.15
   itemDatabase: {fileID: 0}
+  autoSaveInterval: 1
 --- !u!1 &540663321
 GameObject:
   m_ObjectHideFlags: 0

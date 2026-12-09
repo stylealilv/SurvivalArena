@@ -1,14 +1,9 @@
 {
-    "savedWave": 2,
+    "savedWave": 1,
     "hasSavedRunState": true,
-    "savedGold": 4,
+    "savedGold": 0,
     "savedLevel": 1,
-    "savedCurrentExp": 12,
-    "savedItemNames": [
-        "thitkhoquannhu",
-        "baotay",
-        "thitkhoquannhu",
-        "baotay"
-    ],
+    "savedCurrentExp": 0,
+    "savedItemNames": [],
     "savedCharacterName": "Archer"
 }

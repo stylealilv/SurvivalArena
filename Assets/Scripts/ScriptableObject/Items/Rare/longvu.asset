@@ -20,7 +20,7 @@ MonoBehaviour:
   statBonuses:
   - statType: 3
     modifierType: 1
-    value: 0.08
+    value: 0.05
   - statType: 4
     modifierType: 1
     value: 0.1

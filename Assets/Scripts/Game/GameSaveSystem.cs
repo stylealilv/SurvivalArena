@@ -20,7 +20,6 @@ public static class GameSaveSystem
     private static readonly List<ItemData> cachedSavedItems = new List<ItemData>();
     private static RunSaveData cachedData;
 
-    // Lưu ngay bên cạnh file chạy của bản Build (xóa thư mục game = xóa sạch save cũ)
     private static string SaveFilePath
     {
         get
@@ -113,7 +112,7 @@ public static class GameSaveSystem
 
     public static void SaveWave(int waveNumber)
     {
-        Data.savedWave = Mathf.Max(1, waveNumber);
+        Data.savedWave = Mathf.Max(Data.savedWave, Mathf.Max(1, waveNumber));
         Data.hasSavedRunState = true;
         SaveToDisk();
     }
@@ -125,10 +124,23 @@ public static class GameSaveSystem
         int currentExp,
         IReadOnlyList<OwnedItemInstance> ownedItems)
     {
-        Data.savedWave = Mathf.Max(1, waveNumber);
+        // Bảo vệ Wave & Level không bao giờ bị tụt ngược do race condition lúc tắt game
+        int safeWave = Mathf.Max(1, waveNumber);
+        if (Data.hasSavedRunState && safeWave < Data.savedWave)
+        {
+            safeWave = Data.savedWave;
+        }
+
+        int safeLevel = Mathf.Max(1, level);
+        if (Data.hasSavedRunState && safeLevel < Data.savedLevel)
+        {
+            safeLevel = Data.savedLevel;
+        }
+
+        Data.savedWave = safeWave;
         Data.hasSavedRunState = true;
         Data.savedGold = Mathf.Max(0, gold);
-        Data.savedLevel = Mathf.Max(1, level);
+        Data.savedLevel = safeLevel;
         Data.savedCurrentExp = Mathf.Max(0, currentExp);
 
         if (GameSession.Instance != null && GameSession.Instance.SelectedCharacter != null)
@@ -136,11 +148,12 @@ public static class GameSaveSystem
             Data.savedCharacterName = GameSession.Instance.SelectedCharacter.characterName;
         }
 
-        cachedSavedItems.Clear();
-        Data.savedItemNames.Clear();
-
+        // Chỉ cập nhật danh sách Item khi ownedItems != null (tránh bị xóa sạch khi component đã bị hủy lúc Alt+F4)
         if (ownedItems != null)
         {
+            cachedSavedItems.Clear();
+            Data.savedItemNames.Clear();
+
             foreach (OwnedItemInstance instance in ownedItems)
             {
                 if (instance != null && instance.ItemData != null)
@@ -152,12 +165,6 @@ public static class GameSaveSystem
         }
 
         SaveToDisk();
-
-        Debug.Log(
-            $"[GameSaveSystem] Đã lưu thành công vào {SaveFilePath}: Wave {Data.savedWave} | " +
-            $"Lv.{Data.savedLevel} | EXP: {Data.savedCurrentExp} | " +
-            $"Gold: {Data.savedGold} | Items: {Data.savedItemNames.Count}"
-        );
     }
 
     public static string[] GetSavedItemAssetNames()
@@ -184,11 +191,8 @@ public static class GameSaveSystem
         {
             Debug.LogWarning($"[GameSaveSystem] Không thể xóa file save: {e.Message}");
         }
-
-        Debug.Log("[GameSaveSystem] Đã xóa file save.");
     }
 
-    // Giữ lại 2 hàm này để tương thích nếu có script khác gọi tới
     public static void SetPendingWave(int waveNumber)
     {
         if (waveNumber <= 1)

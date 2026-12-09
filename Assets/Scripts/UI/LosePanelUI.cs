@@ -206,6 +206,7 @@ public class LosePanelUI : MonoBehaviour
 
     public void PlayAgain()
     {
+        GameSaveSystem.ClearProgress();
         isShowingLosePanel = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene(characterSelectionSceneName);
